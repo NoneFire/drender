@@ -1,5 +1,5 @@
 /**
- * <dr-toc> 左上角悬浮目录（从旧 drender 的 rail TOC 迁移）。
+ * <dr-toc> 左上角悬浮目录。
  * 默认收成三条短横线，悬停/聚焦展开为浮层，点击固定；Esc 或点击外部收起。
  * 自动收集 `.dr-section[ id ]` 与带 id 的 h2/h3；也支持 JSON items 覆盖。
  */

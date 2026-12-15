@@ -1,5 +1,5 @@
 /**
- * 从旧 drender 迁移的数据与说明组件：
+ * 数据与说明组件：
  *   <dr-metric> <dr-kpi> <dr-ranking> <dr-pivot> <dr-findings>
  *   <dr-provenance> <dr-quality> <dr-code>
  * 它们与 <dr-sql>/<dr-chart>/<dr-table>/<dr-triage> 共用同一主题和数值格式。

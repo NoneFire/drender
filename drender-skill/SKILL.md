@@ -20,7 +20,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 | 信息图 | **AntV Infographic 0.2.20**（MIT） | **已内置**，按需 | `assets/vendor/infographic.min.js`；仅 `<dr-infographic>` 时内联。 |
 | 叙述文本 | **AntV T8 0.3.1**（MIT） | **已内置**，按需 | `assets/vendor/t8.min.js`；仅 `<dr-t8>` 时内联。 |
 | 关系示意图 | 本 skill 自带轻量 Excalidraw 场景 SVG 渲染器 | **已内置**，无需额外运行时 | `<dr-excalidraw>` 读取官方 scene 的 elements 子集；不加载完整 Excalidraw 编辑器。 |
-| 维护 skill 源码 | pnpm 11 + esbuild + @antv/g2；扩展运行时取自旧包依赖 | **仅重建时需要** | 使用 skill 生成报告不需要；`playwright-core` 只用于可选浏览器回归。完整清单见 [DEPENDENCIES.md](DEPENDENCIES.md)。 |
+| 维护 skill 源码 | pnpm 11 + esbuild + G2 / ECharts / Mermaid / Infographic / T8 官方包 | **仅重建时需要** | 使用 skill 生成报告不需要 `npm install`；`playwright-core` 只用于可选浏览器回归。完整清单见 [DEPENDENCIES.md](DEPENDENCIES.md)。 |
 
 **不需要**：pip/Python、数据库驱动或 SQL 执行引擎、MCP、API Key、网络请求、CDN、远程字体、任何外部 npm 运行时或前端框架。若宿主没有 Node 或不能执行本地脚本，应在开工前说明；不要假设 compose/check 能运行。纯 HTML 类组件（外壳、KPI、发现列表、标注框、口径卡、质量检查）不依赖 JS，合成时只内联约 57 KB 样式，不注入脚本。完整版本号、许可、组件对应关系和验证命令见 [DEPENDENCIES.md](DEPENDENCIES.md)。
 
@@ -63,7 +63,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 完整可运行样例：
 
 - [examples/payment-investigation.html](examples/payment-investigation.html)：支付转化率骤降排查报告（KPI + `<dr-sql>` 折线证据卡 + `<dr-triage>` + 口径/质量检查）。可编辑源文件在 [examples/src/payment-investigation.html](examples/src/payment-investigation.html)。
-- [examples/component-gallery.html](examples/component-gallery.html)：**迁移旧 drender 全部组件后的全量图鉴**：静态组件 + SQL 证据卡（含无备注变体）+ 缩进推理流排查图（10 个节点各配独立详情模板）+ 11 种 ECharts 扩展图表 + JSON 指标/发现/排行/交叉表/口径/质量 + Mermaid / Infographic / T8 / Excalidraw + 代码块、提示条、折叠、分栏、目录、12 列仪表盘。源文件在 [examples/src/component-gallery.html](examples/src/component-gallery.html)。
+- [examples/component-gallery.html](examples/component-gallery.html)：**全量组件图鉴**：静态组件 + SQL 证据卡（含无备注变体）+ 缩进推理流排查图（10 个节点各配独立详情模板）+ 11 种 ECharts 扩展图表 + JSON 指标/发现/排行/交叉表/口径/质量 + Mermaid / Infographic / T8 / Excalidraw + 代码块、提示条、折叠、分栏、目录、12 列仪表盘。源文件在 [examples/src/component-gallery.html](examples/src/component-gallery.html)。
 
 ## 必须遵守的规则
 

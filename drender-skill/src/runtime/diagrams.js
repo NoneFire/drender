@@ -1,5 +1,5 @@
 /**
- * 说明与图示组件（从旧 drender 迁移）：
+ * 说明与图示组件：
  *   <dr-mermaid>     Mermaid 流程图（运行时 mermaid.min.js）
  *   <dr-infographic> AntV Infographic 信息图（运行时 infographic.min.js）
  *   <dr-t8>          AntV T8 叙述文本（运行时 t8.min.js）

@@ -29,9 +29,9 @@
 说明：
 
 - 第三方运行时均来自 npm 官方包，原样复制、固定版本、离线内联；其内部传递依赖已经打进各自的官方 UMD 压缩文件。许可说明见 [`assets/vendor/LICENSES.md`](assets/vendor/LICENSES.md)。
-- 运行时不依赖 React、Vue、Tailwind、D3、Tabulator 或任何 CDN。旧版 `packages/`、`plugins/` 的依赖属于遗留实现，与 `drender-skill` 的**使用**无关（只是维护构建脚本时从这些已安装依赖里复制官方 UMD）。
+- 运行时不依赖 React、Vue、Tailwind、D3、Tabulator 或任何 CDN；也不依赖任何仓库外子包。离线产物只需 `assets/` 中随 Skill 分发的文件。
 - 合成后的 HTML 是自包含单文件；接收者不需要 Node、网络或这些源码文件。跨域图片、远程字体、外部脚本被工作流禁止；Mermaid 输出不加载外部字体，Infographic 运行时会拦截外链字体样式表。
-- Excalidraw 场景由内置的轻量 SVG 渲染器绘制（rectangle / ellipse / diamond / line / arrow / text / freedraw 子集），不再内联旧版官方 `@excalidraw/utils`（prod 单文件约 19 MB）。需要官方手绘风格可先用外部工具导出 SVG，再把 SVG 字符串放进 `svg` 字段。
+- Excalidraw 场景由内置的轻量 SVG 渲染器绘制（rectangle / ellipse / diamond / line / arrow / text / freedraw 子集），不内联官方 `@excalidraw/utils`（prod 单文件约 19 MB）。需要官方手绘风格可先用外部工具导出 SVG，再把 SVG 字符串放进 `svg` 字段。
 
 ### 各组件实际用到什么
 
@@ -50,7 +50,7 @@
 
 ## 3. 仅维护/二次开发 skill 时需要
 
-下面这些已声明在仓库根 `package.json` 的 `devDependencies`，用 `pnpm install` 安装即可；**使用 skill 生成报告的人不需要安装**。
+下面这些已声明在仓库根 `package.json` 的 `devDependencies`，用 `pnpm install` 安装即可；**使用 skill 生成报告的人不需要安装**。仓库没有其他子包或旧工程，`pnpm install` 只安装这份精简清单。
 
 | 依赖 | 仓库版本 | 用途 |
 | --- | --- | --- |
@@ -58,14 +58,14 @@
 | pnpm | 11.21.0（`packageManager` 字段） | 安装/管理仓库开发依赖 |
 | `esbuild` | ^0.25.12 | 把 `src/runtime/` 的全部 ES 模块打成单文件 IIFE `assets/drender.js` |
 | `@antv/g2` | 5.4.8 | 构建脚本从根 `node_modules/@antv/g2/dist/g2.min.js` 复制到 `assets/vendor/` |
-| `echarts` | 6.1.0（旧包已安装，构建时读取） | 从 `packages/renderer-core/node_modules/echarts/dist/echarts.min.js` 复制符号链接目标到 `assets/vendor/echarts.min.js` |
-| `mermaid` | 12.2.0（旧包已安装，构建时读取） | 从旧包复制 `mermaid.min.js` |
-| `@antv/infographic` | 0.2.20（旧包已安装，构建时读取） | 从旧包复制 `infographic.min.js` |
-| `@antv/t8` | 0.3.1（旧包已安装，构建时读取） | 从旧包复制 `t8.min.js` |
+| `echarts` | 6.1.0 | 从根 `node_modules/echarts/dist/echarts.min.js` 复制到 `assets/vendor/echarts.min.js` |
+| `mermaid` | 12.2.0 | 从根 `node_modules/mermaid/dist/mermaid.min.js` 复制到 `assets/vendor/mermaid.min.js` |
+| `@antv/infographic` | 0.2.20 | 从根 `node_modules/@antv/infographic/dist/infographic.min.js` 复制到 `assets/vendor/infographic.min.js` |
+| `@antv/t8` | 0.3.1 | 从根 `node_modules/@antv/t8/dist/t8.min.js` 复制到 `assets/vendor/t8.min.js` |
 | `playwright-core` | ^1.66.0 | 可选；用本机 Google Chrome 做离线页签、排序/导出、排查图只读选中与模板详情、扩展图表/图示、移动端和截图验收 |
 | Google Chrome | 本机 `/Applications/Google Chrome.app` | 可选；Playwright 驱动的浏览器 |
 
-根 `package.json` 里还有 `typescript`、`@types/*`、`linkedom`、`markdown-it*` 等开发依赖，它们服务于旧版 `md-report/1` 渲染器与插件，不是 `drender-skill` 的使用依赖。重建 skill 运行时需要 `esbuild` 和上表 5 个官方运行时源文件（1 个根 devDependency `@antv/g2` + 4 个旧包已安装依赖）；`@antv/g6` 已不再被 drender-skill 使用。`pnpm install` 在全新克隆上会安装整个 workspace（包含旧实现）的依赖；只想使用 skill 不需要这一步。
+重建运行时需要 `esbuild` 与上表 5 个官方运行时包；仓库根 `package.json` 只声明 Skill 自身的构建/示例/校验工具。`pnpm install` 只安装这些开发依赖；只想使用 Skill 生成报告时不需要这一步。
 
 ## 4. 明确不需要 / 不包含
 
@@ -84,9 +84,9 @@ node -v        # 应为 v22.13+；使用 skill 的唯一硬性运行时
 node drender-skill/scripts/compose.mjs --help
 node drender-skill/scripts/check.mjs drender-skill/examples/payment-investigation.html
 
-# 只有要重建/跑浏览器回归时才需要：
+# 只有要重建/跑浏览器回归时才需要（仓库根目录）：
 pnpm install
-node drender-skill/src/build-runtime.mjs
+pnpm run verify
 ```
 
 如果 `node` 不在 PATH、版本过低或宿主禁止执行脚本，应在开工前直接告诉用户；不要假定可以运行后端工具。

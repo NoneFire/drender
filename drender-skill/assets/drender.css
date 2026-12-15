@@ -373,7 +373,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .dr-footer-rule p { margin: 0 0 4px; }
 .dr-footer-rule strong { color: var(--dr-muted); font-weight: 600; }
 
-/* --- 从旧 drender 迁移的组件 ---------------------------------------------- */
+/* --- 数据、图示与版面组件 -------------------------------------------------- */
 
 .dr-card-body { padding: 18px 24px 24px; }
 .dr-card-pad { padding: 16px 20px; }

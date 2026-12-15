@@ -1,10 +1,10 @@
-# 版面容器与目录（从旧 drender 迁移）
+# 版面容器与目录
 
-覆盖旧 drender 的四类版面容器（提示条、折叠、分栏、12 列面板栅格）和悬浮目录。它们以纯 HTML/CSS 为主；`<dr-toc>` 需要核心运行时。完整示例见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 第 11 节。
+覆盖四类版面容器（提示条、折叠、分栏、12 列面板栅格）和悬浮目录。它们以纯 HTML/CSS 为主；`<dr-toc>` 需要核心运行时。完整示例见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 第 11 节。
 
 ## 提示条：note / warning / success
 
-旧 drender 的三种提示条对应主题类名：
+三种提示条对应主题类名：
 
 ```html
 <div class="dr-alert dr-alert-note"><span><strong>note · 提示：</strong>补充说明、背景信息或阅读建议。</span></div>
@@ -35,7 +35,7 @@
 
 ## 并排分栏 2–6 栏
 
-旧 drender 用连续的 `[column` 块自动排成 2–6 栏；新 skill 用显式栅格容器：
+2–6 栏并排使用显式栅格容器：
 
 ```html
 <div class="dr-cols-3">
@@ -63,7 +63,7 @@
 
 ## 仪表盘 12 列面板栅格
 
-旧 drender 的 `mode: dashboard` + `dashboard columns=12` + `panel span=N` 对应：
+12 列仪表盘使用 `.dr-dashboard`、`.dr-panel` 与 `.dr-span-N`：
 
 ```html
 <div class="dr-dashboard" role="group" aria-label="经营看板">
@@ -86,11 +86,11 @@
 - `.dr-panel`：白色圆角面板，默认占 6 列；`dr-span-1` … `dr-span-12` 设置 `--dr-span`。同一行 spans 之和 ≤12 自动排在一行，超出换行。
 - `.dr-panel-title`（左侧蓝色短竖条）、`.dr-panel-text`、`.dr-panel-value` 是可选面板内排版类；面板内部可放任意 HTML 与数据组件（包括嵌套 `<dr-kpi>`、`<dr-sql>`、`<dr-chart>`）。
 - 响应式：≤980px 保持 12 列栅格（面板按比例缩窄）；≤680px 全部面板变为单列全宽。
-- 新主题为浅色纸面，未复刻旧版的深色全屏 dashboard 皮肤；如需要可在页面自行加 CSS 覆盖颜色变量。
+- 主题为浅色纸面；如需要深色皮肤可在页面自行加 CSS 覆盖颜色变量。
 
 ## 悬浮目录 `<dr-toc>`
 
-旧 drender 左上角固定、默认收成三条短横线的悬停目录：
+左上角固定、默认收成三条短横线的悬浮目录：
 
 ```html
 <dr-toc data-title="目录"></dr-toc>

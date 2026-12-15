@@ -1,4 +1,4 @@
-# 说明与图示组件（从旧 drender 迁移）
+# 说明与图示组件
 
 覆盖：独立代码块 `<dr-code>`、Mermaid `<dr-mermaid>`、AntV Infographic `<dr-infographic>`、AntV T8 `<dr-t8>`、Excalidraw 场景 `<dr-excalidraw>`。所有组件都自带卡片头（`kicker` / `title` / `subtitle`），与主题一致；数据文本支持指标 token `{{metric_id}}`（从 `data-dr-metrics` 取值并格式化），未注册的 token 原样保留。
 
@@ -6,7 +6,7 @@
 
 ## 独立代码块 `<dr-code>`
 
-旧 drender 的 `sql` 围栏代码块（默认折叠、只展示不执行）。区别于证据卡 `<dr-sql>`：这里是纯代码说明组件，不带图表页签。
+用于展示 SQL 或其他代码的说明块（默认折叠、只展示不执行）。区别于证据卡 `<dr-sql>`：这里是纯代码说明组件，不带图表页签。
 
 ```html
 <dr-code>
@@ -85,11 +85,11 @@
 - `text`（别名 `code`）：AntV T8 语法，方括号后跟括号声明文本角色与 `assessment="positive|negative"` 等；`{{metric_id}}` 会先替换成注册表格式化值再交给 T8。
 - 运行时：内置 **AntV T8 0.3.1**（MIT，约 57 KB），仅 `<dr-t8>` 时内联；主题 `light`。
 - 解析失败时显示错误说明与源码回退。
-- 旧 drender 的自动 origin 校验依赖静态数据引擎，本 skill 的 `<dr-t8>` 只负责运行时渲染；引用 token 即可保证数字与注册表一致，手写字面数字需自行核对。
+- `<dr-t8>` 只负责运行时渲染；引用 `{{metric_id}}` token 即可保证数字与注册表一致，手写字面数字需自行核对。
 
 ## Excalidraw 场景 `<dr-excalidraw>`
 
-旧 drender 用 Node 端官方 `@excalidraw/utils` 导出静态 SVG。新 skill 不再分发 19 MB 编辑器运行时，而是内置一个**轻量只读 SVG 渲染器**，读取官方 scene JSON 的 `elements` 子集，离线、零额外运行时。
+组件内置一个**轻量只读 SVG 渲染器**，读取官方 scene JSON 的 `elements` 子集，离线、零额外运行时；不分发约 19 MB 的官方编辑器包。
 
 ```html
 <dr-excalidraw>

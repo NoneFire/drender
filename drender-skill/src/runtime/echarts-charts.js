@@ -1,5 +1,5 @@
 /**
- * ECharts 复杂图表运行时：从旧 drender 迁移的 11 种图表。
+ * ECharts 复杂图表运行时：11 种扩展图表。
  * funnel / combo / waterfall / candlestick / boxplot / heatmap / sankey /
  * treemap / radar / gauge / map。基础统计图继续由 AntV G2 渲染。
  * 只在页面用到这些类型时由 compose 内联 assets/vendor/echarts.min.js。

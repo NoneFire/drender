@@ -20,7 +20,7 @@
 - `assets/drender.css`：主题与全部组件样式，可直接修改。
 - `src/runtime/components.js`：注册全部自定义元素与 SQL/图表/表格/排查图水合；`charts.js`：G2 配置构造与引擎路由；`echarts-charts.js`：11 种 ECharts 图表；`table.js`：排序/导出表格；`triage.js`：缩进推理流节点渲染、SVG 连线、详情模板克隆挂载与只读选中；`format.js`：统一数值格式；`metrics.js`：指标注册表与 token；`components-extra.js`：KPI/排名/交叉表/发现/口径/质量/代码块；`diagrams.js`：Mermaid/Infographic/T8/Excalidraw；`toc.js`：悬浮目录；`sql-highlight.js`：SQL 高亮。
 - `assets/drender.js`：以上运行时代码构建后的单文件 IIFE（可读、不压缩）。
-- `assets/vendor/`：官方压缩版 UMD，供离线内联 —— G2 5.4.8（MIT）、ECharts 6.1.0（Apache-2.0）、Mermaid 12.2.0（MIT）、Infographic 0.2.20（MIT）、T8 0.3.1（MIT）。排查图不再需要 G6。
+- `assets/vendor/`：官方压缩版 UMD，供离线内联 —— G2 5.4.8（MIT）、ECharts 6.1.0（Apache-2.0）、Mermaid 12.2.0（MIT）、Infographic 0.2.20（MIT）、T8 0.3.1（MIT）。排查图由核心运行时绘制，没有额外 vendor。
 - `src/build-runtime.mjs` 输出 `assets/drender.js`（约 127 KB）并同步上述 vendor。
 - `scripts/compose.mjs`：合成单文件，只内联实际用到的 G2 / ECharts / Mermaid / Infographic / T8（包括详情模板里的嵌套组件）；纯 HTML/CSS 页面不注入脚本。
 - `scripts/check.mjs`：静态校验 JSON、字段引用、状态枚举、详情模板 key、模板内嵌套组件与外部资源。

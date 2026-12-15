@@ -1,4 +1,4 @@
-# JSON 数据组件（从旧 drender 迁移）
+# JSON 数据组件
 
 本页覆盖：指标注册表、`<dr-metric>`、`<dr-kpi>`、`<dr-ranking>`、`<dr-pivot>`、`<dr-findings>`、`<dr-provenance>`、`<dr-quality>`。所有组件都是 HTML 自定义元素：标签内部放 `<script type="application/json">`，数值格式与 [`<dr-sql>`](sql-evidence.md) 共用同一套 `formatValue`。完整可运行例子见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 第 07–08 节。
 
@@ -48,7 +48,7 @@
 | `decimals` | 可选，覆盖小数位。 |
 | `compact="false"` | 可选，关闭紧凑格式。 |
 
-`<dr-metric>` 是旧 drender 正文 `{{metric_id}}` token 的 HTML 等价物。`<dr-t8>`、`<dr-mermaid>`、`<dr-infographic>` 的 `code/text` 中也可写 `{{metric_id}}`，运行时用同一注册表替换。未使用注册表的 `<dr-metric>` 不会报错，但会显示缺失占位。
+`<dr-metric>` 把注册表中的指标内联到正文。`<dr-t8>`、`<dr-mermaid>`、`<dr-infographic>` 的 `code/text` 中也可写 `{{metric_id}}`，运行时用同一注册表替换。未使用注册表的 `<dr-metric>` 不会报错，但会显示缺失占位。
 
 ## JSON 指标卡 `<dr-kpi>`
 

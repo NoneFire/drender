@@ -1,6 +1,6 @@
 {
-  "name": "drender",
-  "version": "0.2.1",
+  "name": "drender-skill",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.21.0",
@@ -8,22 +8,20 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "tsc -b && tsc -p plugins/hosts/dsh/tsconfig.client.json && node plugins/hosts/dsh/build-main.mjs && node plugins/hosts/dsh/build-client.mjs && node scripts/package-dsh-skill.mjs",
-    "clean": "tsc -b --clean",
+    "build": "node drender-skill/src/build-runtime.mjs",
     "build:runtime": "node drender-skill/src/build-runtime.mjs",
     "examples:skill": "node drender-skill/scripts/compose.mjs drender-skill/examples/src/payment-investigation.html -o drender-skill/examples/payment-investigation.html && node drender-skill/scripts/compose.mjs drender-skill/examples/src/component-gallery.html -o drender-skill/examples/component-gallery.html",
-    "check:skill": "node drender-skill/scripts/check.mjs drender-skill/examples/payment-investigation.html drender-skill/examples/component-gallery.html"
+    "check:skill": "node drender-skill/scripts/check.mjs drender-skill/examples/payment-investigation.html drender-skill/examples/component-gallery.html",
+    "verify": "pnpm run build:runtime && pnpm run examples:skill && pnpm run check:skill"
   },
   "devDependencies": {
     "@antv/g2": "5.4.8",
-    "@antv/g6": "5.1.1",
-    "@types/markdown-it": "^14.1.2",
-    "@types/markdown-it-container": "^4.0.1",
-    "@types/node": "^24.0.0",
-    "@types/react": "~18.3.1",
+    "@antv/infographic": "0.2.20",
+    "@antv/t8": "0.3.1",
+    "echarts": "6.1.0",
     "esbuild": "^0.25.12",
-    "playwright-core": "^1.66.0",
-    "typescript": "^5.9.3"
+    "mermaid": "12.2.0",
+    "playwright-core": "^1.66.0"
   },
   "description": "drender-skill: a standalone agent skill for reviewable, presentable data reports built from HTML components with an offline runtime, AntV G2 charts and DOM/SVG investigation flows.",
   "license": "MIT",

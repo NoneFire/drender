@@ -7,7 +7,7 @@
 
 > **交互约定：点击节点只做“选中 + 切换下方详细过程与结论”。** `pruned`、`active`、`root-cause` 等状态，以及每张卡上的过程与结论，都是数据快照；选中只叠加蓝色外圈、底部“已选中”读行和下方内容，不会收起/展开、不会把“已剪枝”恢复成“未剪枝”，也不会改任何文字或布局。
 
-组件由 `assets/drender.js` 内置的 DOM / SVG 运行时绘制，**不再依赖 AntV G6，也不需要额外 vendor**。主流程卡片是原生 `<button>`，连接线是一层 `pointer-events:none` 的 SVG；详情框是普通 HTML 容器，模板里的 `dr-*` 组件在被选中时真实挂载。详情**不是 DAG 图，也没有 `dag` 字段**：过程长什么样完全由模板内容决定。
+组件由 `assets/drender.js` 内置的 DOM / SVG 运行时绘制，**不需要额外 vendor**。主流程卡片是原生 `<button>`，连接线是一层 `pointer-events:none` 的 SVG；详情框是普通 HTML 容器，模板里的 `dr-*` 组件在被选中时真实挂载。详情是作者自定义的 HTML 证据内容：过程长什么样完全由模板决定。
 
 ## 完整示例
 
@@ -194,7 +194,7 @@ document.querySelector('#ev-triage').addEventListener('dr-triage-select', (event
 });
 ```
 
-调试/测试控制器：`document.querySelector('.dr-triage').__drTriage` 暴露 `rows`（前序节点行，含 `id/node/kind/depth/tone/label/children` 等）、`state`（`{ selectedId }`）、`select(id)`、`clearSelection()`、`destroy()`。**没有** `toggle`、`collapse`、`restore`、`mutate` 或旧版 `graph` 属性。可观察 DOM：当前内容框 `.dr-triage-detail-body[data-dr-triage-view]` 的 `data-dr-triage-view` 值等于所用模板 key；结论条 `.dr-triage-conclusion[data-dr-triage-conclusion]` 的值等于节点 `tone`。
+调试/测试控制器：`document.querySelector('.dr-triage').__drTriage` 暴露 `rows`（前序节点行，含 `id/node/kind/depth/tone/label/children` 等）、`state`（`{ selectedId }`）、`select(id)`、`clearSelection()`、`destroy()`。**没有** `toggle`、`collapse`、`restore`、`mutate` 等修改状态的方法。可观察 DOM：当前内容框 `.dr-triage-detail-body[data-dr-triage-view]` 的 `data-dr-triage-view` 值等于所用模板 key；结论条 `.dr-triage-conclusion[data-dr-triage-conclusion]` 的值等于节点 `tone`。
 
 ## 可访问性
 
@@ -212,10 +212,10 @@ document.querySelector('#ev-triage').addEventListener('dr-triage-select', (event
 
 ## 常见错误
 
-- 只写了旧版 `summary/core/verdict`：`check.mjs` 会要求 `process` 与 `conclusion`。每个节点都要有主卡用的过程与结论。
-- 想展示 SQL、数据或图表却只改了节点的 `process`/`conclusion`：详情内容来自 `<template data-dr-triage-view="节点id">`，不是从 JSON 文本自动生成，也不是旧版的 `dag` 字段。
+- 只写了 `label` / `status`：`check.mjs` 会要求 `process` 与 `conclusion`。每个节点都要有主卡用的过程与结论。
+- 想展示 SQL、数据或图表却只改了节点的 `process`/`conclusion`：详情内容来自 `<template data-dr-triage-view="节点id">`，不是从 JSON 文本自动生成。
 - 模板 key 拼错或重复：显式 `view` 指向不存在的模板会报错；`data-dr-triage-view` 重复、为空或模板内容为空也会被静态检查指出。
 - 在 `<template>` 内直接写自由文本但没有包标签：可以写，但用 `<p>`、`<div>` 或 `.dr-triage-brief` 等块级元素包起来才能获得顶层 12px 间距和正常排版。
 - 把长段落写进主卡 `process`/`conclusion`：会撑宽或撑高卡片；详细论证放模板里。`conclusion` 可以简洁，结论条会自动换行。
 - 期待点击已剪枝节点会“恢复核验”或隐藏其他分支：组件是只读数据快照 + 查看详情，不是状态编辑故事板。需要改结论或换详情内容，应修改 JSON / 模板后重新合成页面。
-- 依赖旧的 `window.G6`、`assets/vendor/g6.min.js` 或 `__drTriage.graph`：新版排查图是内置 DOM/SVG，离线产物不内联 G6，也没有 graph 实例。
+- 想从控制器拿 `graph` 实例或调用 `window.G6`：排查图是内置 DOM/SVG，没有 graph 实例，也不需要任何图引擎。

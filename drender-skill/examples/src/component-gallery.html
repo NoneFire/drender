@@ -1636,7 +1636,7 @@
       <span class="dr-section-num">07</span>
       <div>
         <h2 class="dr-section-title">指标注册表、Token、JSON 指标卡与发现卡</h2>
-        <p class="dr-section-desc">旧 drender 的指标“一次声明、多处引用”在这里变成页面顶部的 <code>data-dr-metrics</code> JSON 注册表；<code>&lt;dr-metric&gt;</code>、<code>&lt;dr-kpi&gt;</code>、<code>&lt;dr-findings&gt;</code>、<code>&lt;dr-provenance&gt;</code> 以及 T8 / Infographic 的 <code>{{metric_id}}</code> token 共用同一份值、格式、单位与涨跌方向。</p>
+        <p class="dr-section-desc">指标“一次声明、多处引用”由页面顶部的 <code>data-dr-metrics</code> JSON 注册表实现；<code>&lt;dr-metric&gt;</code>、<code>&lt;dr-kpi&gt;</code>、<code>&lt;dr-findings&gt;</code>、<code>&lt;dr-provenance&gt;</code> 以及 T8 / Infographic 的 <code>{{metric_id}}</code> token 共用同一份值、格式、单位与涨跌方向。</p>
       </div>
     </div>
     <div class="dr-card dr-card-pad" style="margin-bottom:16px">
@@ -1682,7 +1682,7 @@
       <span class="dr-section-num">08</span>
       <div>
         <h2 class="dr-section-title">排名、交叉表、口径附录与数据质量</h2>
-        <p class="dr-section-desc">这些是旧 drender 的 JSON 数据组件：排行榜自动计算占比，交叉表按行、列、值字段聚合，口径附录读取指标注册表，数据质量从行快照实时统计行数、列数和缺失值。</p>
+        <p class="dr-section-desc">这些是 JSON 数据组件：排行榜自动计算占比，交叉表按行、列、值字段聚合，口径附录读取指标注册表，数据质量从行快照实时统计行数、列数和缺失值。</p>
       </div>
     </div>
     <div class="dr-grid-2" style="align-items:start">
@@ -1775,7 +1775,7 @@
     <div class="dr-section-head">
       <span class="dr-section-num">09</span>
       <div>
-        <h2 class="dr-section-title">扩展图表：从旧 drender 迁移的 11 种 ECharts 图形</h2>
+        <h2 class="dr-section-title">扩展图表：11 种 ECharts 图形</h2>
         <p class="dr-section-desc">基础折线、面积、柱形、条形、饼图/环形、散点继续用 AntV G2；漏斗、组合、瀑布、K 线、箱线、热力、桑基、矩形树图、雷达、仪表、地图由 Apache ECharts 6 渲染。引擎按图表类型自动选择，ECharts 运行时只在用到这些类型时内联。全部为合成演示数据。</p>
       </div>
     </div>
@@ -1844,7 +1844,7 @@
       <span class="dr-section-num">10</span>
       <div>
         <h2 class="dr-section-title">说明与图示：代码块、Mermaid、Infographic、T8、Excalidraw</h2>
-        <p class="dr-section-desc">这些是旧 drender 的说明类组件在 HTML 里的对应物。Mermaid、AntV Infographic、AntV T8 的官方运行时会随 skill 内置，并按页面是否使用对应标签按需内联；Excalidraw 场景由轻量只读 SVG 渲染器绘制常见元素。</p>
+        <p class="dr-section-desc">说明与图示组件都封装为 HTML 自定义元素。Mermaid、AntV Infographic、AntV T8 的官方运行时会随 skill 内置，并按页面是否使用对应标签按需内联；Excalidraw 场景由轻量只读 SVG 渲染器绘制常见元素。</p>
       </div>
     </div>
 
@@ -1906,14 +1906,14 @@
       <span class="dr-section-num">11</span>
       <div>
         <h2 class="dr-section-title">版面容器：提示条、折叠、2–6 栏分栏与 12 列面板栅格</h2>
-        <p class="dr-section-desc">旧 drender 的 note / warning / success 提示条对应 <code>.dr-alert-note / .dr-alert-warning / .dr-alert-success</code>；折叠用原生 <code>&lt;details class="dr-details"&gt;</code>；并排分栏用 <code>.dr-cols-2</code> 到 <code>.dr-cols-6</code>；仪表盘用 <code>.dr-dashboard</code> + <code>.dr-panel.dr-span-N</code> 的 12 列栅格。左上角三条短横线是 <code>&lt;dr-toc&gt;</code> 悬浮目录，悬停展开、点击固定。</p>
+        <p class="dr-section-desc">note / warning / success 提示条对应 <code>.dr-alert-note / .dr-alert-warning / .dr-alert-success</code>；折叠用原生 <code>&lt;details class="dr-details"&gt;</code>；并排分栏用 <code>.dr-cols-2</code> 到 <code>.dr-cols-6</code>；仪表盘用 <code>.dr-dashboard</code> + <code>.dr-panel.dr-span-N</code> 的 12 列栅格。左上角三条短横线是 <code>&lt;dr-toc&gt;</code> 悬浮目录，悬停展开、点击固定。</p>
       </div>
     </div>
 
     <div class="dr-stack">
-      <div class="dr-alert dr-alert-note"><span><strong>note · 提示：</strong>本页展示 drender-skill 迁移后的完整组件库，全部数据为合成演示；新增组件都保留离线单文件交付能力。</span></div>
+      <div class="dr-alert dr-alert-note"><span><strong>note · 提示：</strong>本页展示 drender-skill 的完整组件库，全部数据为合成演示；所有组件都保留离线单文件交付能力。</span></div>
       <div class="dr-alert dr-alert-warning"><span><strong>warning · 注意：</strong>扩展图表、Mermaid、Infographic 会增加离线 HTML 体积；合成器只在页面实际使用对应标签或图形类型时内联运行时。</span></div>
-      <div class="dr-alert dr-alert-success"><span><strong>success · 完成：</strong>旧 drender 的 13 类 JSON/图示组件、11 种扩展图表与 4 种版面容器均已迁移到 HTML 组件体系。</span></div>
+      <div class="dr-alert dr-alert-success"><span><strong>success · 完成：</strong>13 类 JSON/图示组件、11 种扩展图表与 4 种版面容器都已纳入同一套 HTML 组件体系。</span></div>
     </div>
 
     <details class="dr-details" style="margin-top:16px">
@@ -1944,7 +1944,7 @@
     <div class="dr-dashboard" role="group" aria-label="12 列面板栅格示意">
       <article class="dr-panel dr-span-7">
         <h4 class="dr-panel-title">营收趋势证明：span 7</h4>
-        <p class="dr-panel-text">7 列宽的主面板适合放趋势、组合图或核心证据卡。下面是迁移后的 <code>&lt;dr-kpi&gt;</code>，说明面板里可以继续嵌套任意组件。</p>
+        <p class="dr-panel-text">7 列宽的主面板适合放趋势、组合图或核心证据卡。下面是内嵌的 <code>&lt;dr-kpi&gt;</code>，说明面板里可以继续嵌套任意组件。</p>
         <div style="margin-top:10px"><dr-kpi><script type="application/json">{ "items": [{ "metricRef": "revenue_total", "spark": [86, 94, 102, 110, 122, 138] }, { "metricRef": "share_east" }] }</script></dr-kpi></div>
       </article>
       <article class="dr-panel dr-span-5">
@@ -1973,7 +1973,7 @@
 
 
   <footer class="dr-footer-rule">
-    <p><strong>图鉴说明</strong> 本页是 drender-skill 迁移旧 drender 全部组件后的全量图鉴，所有数值、SQL、图示与排查结论均为合成演示。</p>
+    <p><strong>图鉴说明</strong> 本页是 drender-skill 的全量组件图鉴，所有数值、SQL、图示与排查结论均为合成演示。</p>
     <p>skill + HTML 组件 · 输出为可离线打开的单文件 HTML · AntV G2 与排查图 DOM / SVG 运行时已随文件内嵌。</p>
   </footer>
 

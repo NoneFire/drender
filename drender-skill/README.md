@@ -4,7 +4,7 @@
 
 `drender-skill` 是一个可独立分发的 Agent Skill：目录自带说明、组件参考、主题样式、离线运行时和合成脚本。Agent 读 `SKILL.md`，用普通 HTML 加 `dr-*` 自定义元素写报告源文件，一条命令合成**单个可离线打开的 HTML**。不需要安装插件、连数据库或访问 CDN。
 
-旧 drender 的全部组件已迁移到这套 HTML 组件体系中：基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘/悬浮目录等版面容器。
+组件库覆盖基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘/悬浮目录等版面容器。
 
 ## 依赖（先看）
 
@@ -17,7 +17,7 @@
 | Mermaid 12.2.0 / AntV Infographic 0.2.20 / AntV T8 0.3.1 | MIT，官方 UMD | **已内置**，分别只在 `<dr-mermaid>` / `<dr-infographic>` / `<dr-t8>` 时内联。 |
 | 核心 `assets/drender.css` + `assets/drender.js` | 本仓库自带 | **已内置**。样式总是内联；任一 `dr-*` 组件出现时才内联核心 JS；纯 HTML/CSS 页面不含脚本。 |
 | Excalidraw 场景 | 本仓库自带轻量只读 SVG 渲染器 | **已内置**，无需 19 MB 官方编辑器。 |
-| pnpm、esbuild、`@antv/g2`、`playwright-core` | 仓库根开发依赖（扩展运行时取自旧包） | **仅维护/重建/浏览器回归时需要**。 |
+| pnpm、esbuild、`@antv/g2`、`echarts`、`mermaid`、`@antv/infographic`、`@antv/t8`、`playwright-core` | 仓库根开发依赖 | **仅维护/重建/浏览器回归时需要**。 |
 
 不需要：数据库驱动、SQL 执行引擎、MCP、API Key、网络、CDN、远程字体、地图瓦片服务、Python 或任何外部前端框架。完整版本号、大小、许可与组件依赖矩阵见 [`DEPENDENCIES.md`](DEPENDENCIES.md)。
 
@@ -45,7 +45,7 @@ node drender-skill/scripts/compose.mjs my-report.src.html -o my-report.html
 node drender-skill/scripts/check.mjs my-report.html
 ```
 
-`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 64 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>` 等核心数据组件只需约 127 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里，不再内联 G6）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
+`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 64 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>` 等核心数据组件只需约 127 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
 
 ## 目录
 
@@ -94,16 +94,16 @@ drender-skill/
 - **下方内容框完全自定义**：在 `<dr-triage>` 里为每个节点写 `<template data-dr-triage-view="节点id或自定义view">`，里面可以放 `<dr-sql>`（同一张卡可视化 / 数据 / SQL 三页签）、`<dr-chart>`、`<dr-table>`、`.dr-triage-brief` 说明条或任意 HTML。选中哪个节点，就克隆并挂载哪个模板，再在底部显示该节点的 `conclusion` 结论条。未配置模板会给出明确提示。不是 DAG、没有 `dag` 字段。
 - 报告示例与全量图鉴的 10 个节点各有独立详情：排查说明 + 一张证据卡，覆盖折线、分组柱形、分组条形、环形图，全部带数据明细、SQL 与读数备注。宿主可监听 `dr-triage-select` 事件联动外部界面。
 
-### 4. 旧 drender 完整迁移清单
+### 4. 完整组件能力清单
 
-| 旧能力 | 新组件 | 说明 |
+| 能力 | 组件 | 说明 |
 | --- | --- | --- |
 | KPI、sparkline、指标 token | `<dr-kpi>` `<dr-metric>` + `data-dr-metrics` 注册表 | 一次声明，在正文/卡片/发现卡/口径/T8/Infographic 复用 |
 | 基础统计图 line/area/column/bar/pie/scatter（+ donut） | `<dr-chart>` `<dr-sql>`（AntV G2） | 宽表多指标、长表多系列、颜色/线宽/虚线 |
 | funnel / combo / waterfall / candlestick(K 线) / boxplot / heatmap / sankey / treemap / radar / gauge / map | `<dr-chart>` `<dr-sql>`（Apache ECharts 自动路由） | 11 种扩展类型，字段与示例见 `components/extended-charts.md` |
 | ranking 排行 | `<dr-ranking>` | 降序、柱长、格式化值、占比、limit |
 | pivot 交叉表 | `<dr-pivot>` | sum/avg/min/max/count/first、行/列合计、行标题 |
-| data-table 数据表 | `<dr-table>`（旧 Tabulator 能力以原生表格实现） | 排序、默认排序、徽标列、数值格式、吸顶表头、导出 CSV、复制表格 |
+| data-table 数据表 | `<dr-table>`（原生表格） | 排序、默认排序、徽标列、数值格式、吸顶表头、导出 CSV、复制表格 |
 | findings 发现卡 | `<dr-findings>`（JSON）与 `.dr-findings`（静态） | risk/opportunity/info/positive、metricRef、行动/责任方、证据锚点 |
 | provenance 口径附录 | `<dr-provenance>` 与 `.dr-defs` | definition/numerator/denominator/source/asOf/owner |
 | quality 数据质量 | `<dr-quality>` 与 `.dr-checks` | 从行快照自动统计行数、列数、缺失值；可加备注 |
@@ -122,12 +122,13 @@ drender-skill/
 
 ## 维护与构建
 
-仅重建运行时和跑浏览器回归时需要仓库根开发依赖：`esbuild`、`@antv/g2`、`playwright-core`，扩展运行时源文件由旧包依赖提供（详见 [`DEPENDENCIES.md`](DEPENDENCIES.md)）。修改 `src/runtime/` 或 `assets/drender.css` 后：
+仅重建运行时和跑浏览器回归时需要仓库根开发依赖：`esbuild`、`@antv/g2`、`echarts`、`mermaid`、`@antv/infographic`、`@antv/t8`、`playwright-core`。全部 vendor 源文件都来自本仓库根 `node_modules`，详见 [`DEPENDENCIES.md`](DEPENDENCIES.md)。修改 `src/runtime/` 或 `assets/drender.css` 后：
 
 ```sh
-node drender-skill/src/build-runtime.mjs        # 重建 assets/drender.js 并同步全部 vendor
-pnpm run examples:skill                         # 重新合成报告与全量图鉴
-pnpm run check:skill                            # 静态检查两个成品
+pnpm run build                 # 重建 assets/drender.js 并同步全部 vendor
+pnpm run examples:skill        # 重新合成报告与全量图鉴
+pnpm run check:skill           # 静态检查两个成品
+pnpm run verify                # 依次执行以上三步
 ```
 
 `assets/drender.js` 是构建产物，Skill 使用者不需要安装依赖或运行构建。

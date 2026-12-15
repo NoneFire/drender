@@ -1,3 +1,0 @@
-- insert:
-    - id: md-report-dsh
-      name: '@tita-agent/dsh-drender-plugin'

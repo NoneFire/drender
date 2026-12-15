@@ -1,4 +1,4 @@
-# 扩展图表（Apache ECharts 6.1.0，从旧 drender 迁移）
+# 扩展图表（Apache ECharts 6.1.0）
 
 `<dr-chart>` 和 `<dr-sql>` 的 `visualization` 共用同一套紧凑配置。运行时按 `type` 自动选引擎：
 
