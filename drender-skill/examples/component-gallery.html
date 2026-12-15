@@ -832,7 +832,6 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 
 /* 卡片宽度随内容收缩（上限 760px），左侧按层级逐级缩进；状态只来自数据。 */
 .dr-flow-node {
-  --node-accent: #2563eb;
   --node-border: #93c5fd;
   --node-hover: #60a5fa;
   --node-bg: #ffffff;
@@ -847,7 +846,7 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   max-width: min(100%, 760px);
   min-width: 0;
   margin: 0;
-  padding: 7px 12px 8px 14px;
+  padding: 7px 12px 8px;
   appearance: none;
   -webkit-appearance: none;
   border: 1.3px solid var(--node-border);
@@ -862,20 +861,18 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
   transition: box-shadow .16s ease, border-color .16s ease, background-color .16s ease, opacity .16s ease;
 }
-.dr-flow-node::before { content: ""; position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: 4px; border-radius: 2.5px; background: var(--node-accent); pointer-events: none; }
 .dr-flow-node:hover { border-color: var(--node-hover); }
 .dr-flow-node:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .dr-flow-node.is-selected { z-index: 2; border-color: var(--node-border); box-shadow: 0 0 0 2px #2563eb, 0 0 0 4px rgb(37 99 235 / 13%), 0 2px 6px rgb(15 23 42 / 7%); }
 .dr-flow-node[aria-disabled="true"] { cursor: default; }
 
-.dr-flow-node--root { --node-accent: #ef4444; --node-border: #fca5a5; --node-hover: #f87171; --node-title: #0f172a; --node-body: #475569; }
-.dr-flow-node--active { --node-accent: #2563eb; --node-border: #93c5fd; --node-hover: #60a5fa; --node-title: #0f172a; --node-badge: #2563eb; --node-body: #334155; --node-conclusion: #1d4ed8; }
-.dr-flow-node--lead { --node-accent: #10b981; --node-border: #6ee7b7; --node-hover: #34d399; --node-title: #0f172a; --node-badge: #059669; --node-body: #334155; --node-conclusion: #047857; }
-.dr-flow-node--pruned { --node-accent: transparent; --node-border: #e2e8f0; --node-hover: #cbd5e1; --node-title: #475569; --node-badge: #64748b; --node-body: #64748b; --node-conclusion: #64748b; padding: 6.5px 12px 7.5px 13px; box-shadow: none; opacity: .64; }
+.dr-flow-node--root { --node-border: #fca5a5; --node-hover: #f87171; --node-title: #0f172a; --node-body: #475569; }
+.dr-flow-node--active { --node-border: #93c5fd; --node-hover: #60a5fa; --node-title: #0f172a; --node-badge: #2563eb; --node-body: #334155; --node-conclusion: #1d4ed8; }
+.dr-flow-node--lead { --node-border: #6ee7b7; --node-hover: #34d399; --node-title: #0f172a; --node-badge: #059669; --node-body: #334155; --node-conclusion: #047857; }
+.dr-flow-node--pruned { --node-border: #e2e8f0; --node-hover: #cbd5e1; --node-title: #475569; --node-badge: #64748b; --node-body: #64748b; --node-conclusion: #64748b; padding: 6.5px 12px 7.5px; box-shadow: none; opacity: .64; }
 .dr-flow-node--pruned:hover { opacity: .84; }
 .dr-flow-node--pruned.is-selected { opacity: .9; }
-.dr-flow-node--rootcause { --node-accent: #059669; --node-border: #34d399; --node-hover: #10b981; --node-bg: #ecfdf5; --node-title: #064e3b; --node-badge: #047857; --node-body: #065f46; --node-conclusion: #047857; padding: 7.5px 12px 8px 14px; box-shadow: 0 1px 5px rgb(5 150 105 / 8%); }
-.dr-flow-node--pruned::before { display: none; }
+.dr-flow-node--rootcause { --node-border: #34d399; --node-hover: #10b981; --node-bg: #ecfdf5; --node-title: #064e3b; --node-badge: #047857; --node-body: #065f46; --node-conclusion: #047857; padding: 7.5px 12px 8px; box-shadow: 0 1px 5px rgb(5 150 105 / 8%); }
 
 .dr-flow-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 3px 12px; min-width: 0; }
 .dr-flow-title { flex: 1 1 auto; min-width: 0; color: var(--node-title); font-size: 12px; font-weight: 700; line-height: 1.55; letter-spacing: .005em; overflow-wrap: anywhere; }
@@ -952,10 +949,9 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   .dr-triage-legend { gap: 2px 11px; font-size: 10.4px; }
   .dr-flow-canvas { padding: 10px 13px 10px; }
   .dr-flow-children { gap: 5px; margin: 5px 0 0 22px; }
-  .dr-flow-node { max-width: 100%; padding: 7px 10px 8px 12px; border-radius: 7px; }
-  .dr-flow-node::before { left: 1px; width: 3.5px; }
-  .dr-flow-node--pruned { padding: 6px 10px 7px 11px; }
-  .dr-flow-node--rootcause { padding: 7px 10px 8px 12px; }
+  .dr-flow-node { max-width: 100%; padding: 7px 10px 8px; border-radius: 7px; }
+  .dr-flow-node--pruned { padding: 6px 10px 7px; }
+  .dr-flow-node--rootcause { padding: 7px 10px 8px; }
   .dr-flow-title { font-size: 11.8px; line-height: 1.55; }
   .dr-flow-badge { margin-top: 1px; font-size: 10px; }
   .dr-flow-summary, .dr-flow-process, .dr-flow-conclusion, .dr-flow-compact { font-size: 10.8px; line-height: 1.62; }
