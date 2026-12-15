@@ -1,6 +1,6 @@
 ---
 name: drender-skill
-description: 用 skill + HTML 组件制作可复核、可展示的数据报告、分析复盘和异常排查页。当用户要生成经营分析、指标复盘、数据质量报告、支付/转化排查等带 KPI、图表、数据明细、SQL、排查树的数据页面时使用；最终交付单个可离线打开的 HTML。
+description: 用 skill + HTML 组件制作可复核、可展示的数据报告、分析复盘和异常排查页。当用户要生成经营分析、指标复盘、数据质量报告、支付/转化排查等带 KPI、图表、数据明细、SQL、排查图的数据页面时使用；最终交付单个可离线打开的 HTML。
 ---
 
 # drender-skill
@@ -16,12 +16,11 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 | 核心运行时 | `assets/drender.css`；`assets/drender.js` | **已内置**，按需 | 本 skill 自带。纯 HTML/CSS 页面只内联样式；页面出现任一 `dr-*` 数据/图示/目录组件时才注入核心运行时，无需安装。 |
 | 基础可视化 | **AntV G2 5.4.8**（MIT） | **已内置**，按需 | `assets/vendor/g2.min.js`；`<dr-sql>`/`<dr-chart>` 使用折线、面积、柱形、条形、饼图/环形、散点时内联。 |
 | 扩展图表 | **Apache ECharts 6.1.0**（Apache-2.0） | **已内置**，按需 | `assets/vendor/echarts.min.js`；仅漏斗、组合、瀑布、K 线、箱线、热力、桑基、树图、雷达、仪表、地图时内联。 |
-| 排查画布 | **AntV G6 5.1.1**（MIT） | **已内置**，按需 | `assets/vendor/g6.min.js`；只有页面真实出现 `<dr-triage>` 时才内联。 |
 | 流程图 | **Mermaid 12.2.0**（MIT） | **已内置**，按需 | `assets/vendor/mermaid.min.js`；仅 `<dr-mermaid>` 时内联。 |
 | 信息图 | **AntV Infographic 0.2.20**（MIT） | **已内置**，按需 | `assets/vendor/infographic.min.js`；仅 `<dr-infographic>` 时内联。 |
 | 叙述文本 | **AntV T8 0.3.1**（MIT） | **已内置**，按需 | `assets/vendor/t8.min.js`；仅 `<dr-t8>` 时内联。 |
 | 关系示意图 | 本 skill 自带轻量 Excalidraw 场景 SVG 渲染器 | **已内置**，无需额外运行时 | `<dr-excalidraw>` 读取官方 scene 的 elements 子集；不加载完整 Excalidraw 编辑器。 |
-| 维护 skill 源码 | pnpm 11 + esbuild + @antv/g2 + @antv/g6；扩展运行时取自旧包依赖 | **仅重建时需要** | 使用 skill 生成报告不需要；`playwright-core` 只用于可选浏览器回归。完整清单见 [DEPENDENCIES.md](DEPENDENCIES.md)。 |
+| 维护 skill 源码 | pnpm 11 + esbuild + @antv/g2；扩展运行时取自旧包依赖 | **仅重建时需要** | 使用 skill 生成报告不需要；`playwright-core` 只用于可选浏览器回归。完整清单见 [DEPENDENCIES.md](DEPENDENCIES.md)。 |
 
 **不需要**：pip/Python、数据库驱动或 SQL 执行引擎、MCP、API Key、网络请求、CDN、远程字体、任何外部 npm 运行时或前端框架。若宿主没有 Node 或不能执行本地脚本，应在开工前说明；不要假设 compose/check 能运行。纯 HTML 类组件（外壳、KPI、发现列表、标注框、口径卡、质量检查）不依赖 JS，合成时只内联约 57 KB 样式，不注入脚本。完整版本号、许可、组件对应关系和验证命令见 [DEPENDENCIES.md](DEPENDENCIES.md)。
 
@@ -36,14 +35,14 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
    node <skill目录>/scripts/compose.mjs report.src.html -o report.html
    ```
 
-   合成脚本会把主题样式和页面实际用到的运行时（核心 UI、AntV G2/G6、Apache ECharts、Mermaid、AntV Infographic、AntV T8）内联进 HTML；纯文案页只内联样式。不需要 npm install。源文件里的 `<!-- drender:styles -->` 和 `<!-- drender:runtime -->` 两个占位符必须保留。依赖总表见 [DEPENDENCIES.md](DEPENDENCIES.md)。
+   合成脚本会把主题样式和页面实际用到的运行时（核心 UI、AntV G2、Apache ECharts、Mermaid、AntV Infographic、AntV T8）内联进 HTML；纯文案页只内联样式。不需要 npm install。源文件里的 `<!-- drender:styles -->` 和 `<!-- drender:runtime -->` 两个占位符必须保留。依赖总表见 [DEPENDENCIES.md](DEPENDENCIES.md)。
 5. **检查再交付。** 先跑静态检查：
 
    ```sh
    node <skill目录>/scripts/check.mjs report.html
    ```
 
-   再用浏览器打开或截图确认：没有红色错误卡、图表和排查画布真实渲染、页签能切换、窄屏不溢出。发现数据或结论问题要回去改配置，不要只改描述性文字掩盖。
+   再用浏览器打开或截图确认：没有红色错误卡、图表和排查图真实渲染、点击节点后详情模板里的证据卡与结论正常切换、页签能切换、窄屏不溢出。发现数据或结论问题要回去改配置，不要只改描述性文字掩盖。
 
 ## 组件索引
 
@@ -52,7 +51,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 | 报告外壳：标题区、分节、脚注、栅格 | `.dr-page` `.dr-hero` `.dr-section` `.dr-grid-*` `.dr-footer-rule` | [components/report-shell.md](components/report-shell.md) |
 | 静态关键数字、变化、基线、口径提示 | `.dr-kpi-grid` + `.dr-kpi` 等 HTML 类 | [components/kpi.md](components/kpi.md) |
 | 一张卡里同时看可视化、数据明细、SQL，底部可选备注 | `<dr-sql>` | [components/sql-evidence.md](components/sql-evidence.md) |
-| 数据异常排查路径：下钻、剪枝、根因块；**点击只选中节点，不改变状态** | `<dr-triage>`（AntV G6 canvas） | [components/triage-tree.md](components/triage-tree.md) |
+| 数据异常排查路径：缩进推理流；**点击只选中节点，下方切换该节点自定义的 SQL / 数据 / 图表等详细证据，不改变状态** | `<dr-triage>`（内置 DOM/SVG，无额外运行时） | [components/triage-tree.md](components/triage-tree.md) |
 | 指标注册表、行内 token、JSON 指标卡、发现卡 | `data-dr-metrics` `<dr-metric>` `<dr-kpi>` `<dr-findings>` | [components/data-components.md](components/data-components.md) |
 | 排行榜、交叉表、口径附录、数据质量 | `<dr-ranking>` `<dr-pivot>` `<dr-provenance>` `<dr-quality>` | [components/data-components.md](components/data-components.md) |
 | 基础图表、独立可排序/可导出表格 | `<dr-chart>` `<dr-table>` | [components/charts-tables.md](components/charts-tables.md) |
@@ -64,13 +63,13 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 完整可运行样例：
 
 - [examples/payment-investigation.html](examples/payment-investigation.html)：支付转化率骤降排查报告（KPI + `<dr-sql>` 折线证据卡 + `<dr-triage>` + 口径/质量检查）。可编辑源文件在 [examples/src/payment-investigation.html](examples/src/payment-investigation.html)。
-- [examples/component-gallery.html](examples/component-gallery.html)：**迁移旧 drender 全部组件后的全量图鉴**：静态组件 + SQL 证据卡（含无备注变体）+ G6 排查树 + 11 种 ECharts 扩展图表 + JSON 指标/发现/排行/交叉表/口径/质量 + Mermaid / Infographic / T8 / Excalidraw + 代码块、提示条、折叠、分栏、目录、12 列仪表盘。源文件在 [examples/src/component-gallery.html](examples/src/component-gallery.html)。
+- [examples/component-gallery.html](examples/component-gallery.html)：**迁移旧 drender 全部组件后的全量图鉴**：静态组件 + SQL 证据卡（含无备注变体）+ 缩进推理流排查图（10 个节点各配独立详情模板）+ 11 种 ECharts 扩展图表 + JSON 指标/发现/排行/交叉表/口径/质量 + Mermaid / Infographic / T8 / Excalidraw + 代码块、提示条、折叠、分栏、目录、12 列仪表盘。源文件在 [examples/src/component-gallery.html](examples/src/component-gallery.html)。
 
 ## 必须遵守的规则
 
 - **只用本地资源。** 不引用 CDN、外部脚本、外部样式、远程字体或远程图片。样式和运行时由 compose 内联；用户自己的图片请内嵌为 data URI，或改画成组件。
 - **图表和表格同源。** `<dr-sql>` 的「可视化」和「数据」页签读取同一份 `data.rows`。不要在正文里另写一套对不上的数字；正文引用的关键数字要与数据行、备注一致。
-- **排查树只读选中。** `<dr-triage>` 里点击节点（包括剪枝叶子、根因块、中间层级）只改变选中态：蓝色选中框/底色和底部“已选中”读出行。它**不能**收起/展开、恢复剪枝或修改任何节点状态；`pruned`、`active`、`root-cause`、`core`、`verdict` 都来自数据快照。需要联动外部界面时监听 `dr-triage-select` 事件（`event.detail` 含 `id/label/status/node`，点空白处 `id` 为 `null`）。
+- **排查图只读选中 + 自定义详情。** `<dr-triage>` 主流程是缩进推理流：根节点是红描边现象卡，`active` 为蓝色命中下钻，直接托着 `root-cause` 的 `active` 中间层为绿白聚焦态，`pruned` 为明显淡化的灰卡，根因叶子为浅绿底已锁定。每个节点必须写 `label/status/process/conclusion`；点击（或键盘激活）只移动单选高亮、更新底部“已选中”读行，并把下方内容框换成该节点的 `<template data-dr-triage-view="节点id或view">` 模板内容 + 结论条。模板里可直接写 `<dr-sql>`（可视化 / 数据 / SQL）、`<dr-table>`、`<dr-chart>`、`.dr-triage-brief` 文案或任意 HTML；模板按需克隆挂载，未配置则显示提示。它**不能**收起/展开、恢复剪枝或改任何状态/过程/结论；没有 `dag` 字段，详情不是固定图表。点空白处或按 Esc 取消选择；需要联动外部界面时监听 `dr-triage-select` 事件（`event.detail` 含 `id/label/status/node`，取消时 `id` 为 `null`）。
 - **指标一次声明。** 同一数字在正文、指标卡、发现卡、口径附录、T8/Infographic 中出现时，优先放到页面顶部 `data-dr-metrics` 注册表，再用 `<dr-metric ref="...">`、`metricRef` 或 `{{metric_id}}` token 引用；不要各处手抄不同版本。
 - **百分比按小数存储。** `58.7%` 在数据里写 `0.587`，列格式用 `{"style":"percent","decimals":1}`。百分点差值同样存小数：`-11.6pp` 写 `-0.116`，格式用 `percentage-points`。详细格式见 SQL 组件文档。
 - **安全地写 JSON。** JSON 字符串里的换行写 `\n`，引号转义；不要让 JSON 文本里出现字面量 `</script>`。原始数据中的文本会由运行时转义后再插入页面，作者不需要也不应该拼 innerHTML。
@@ -81,11 +80,11 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 
 ## 写作与设计基调
 
-- 面向需要复核和决策的读者：标题给判断，摘要给答案，指标卡给规模，证据卡给细节，排查树给路径，口径与质量检查给可信度。
+- 面向需要复核和决策的读者：标题给判断，摘要给答案，指标卡给规模，证据卡给细节，排查图给路径、点击节点给该环节的详细证据，口径与质量检查给可信度。
 - 一页只讲一个核心问题。先写最重要的结论和根因，再展开次要发现；不要把所有能画的图都堆上去。
 - 版式使用浅色纸面、单栏阅读、卡片分组；主内容宽度 1120px。数字用 `font-variant-numeric: tabular-nums`（主题已处理），单位与口径紧跟数字。
 - 中文正文用简洁直白的句子；避免空泛的“赋能”“全面提升”。不确定就写“待复核”“估计”“基于当前证据”。
-- 可访问性：页签支持方向键、Home、End；数据表可点击列名排序；`<dr-sql>` 图表有 `role="img"` 与 `aria-label`；`<dr-triage>` 在画布下方维护读屏可读的文字版摘要并用 `aria-live` 通报交互结果。
+- 可访问性：页签支持方向键、Home、End；数据表可点击列名排序；`<dr-sql>` 图表有 `role="img"` 与 `aria-label`；`<dr-triage>` 节点是原生按钮（`aria-pressed`、方向键移动焦点、Enter/Space 选择、Esc 取消），维护读屏可读的文字版摘要并用 `aria-live` 通报选中结果，嵌套证据卡保留各自的可访问性。
 
 ## 自检清单
 
@@ -94,7 +93,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 - [ ] `check.mjs` 对交付的 HTML 返回 OK，没有指向不存在字段的图表配置。
 - [ ] 合成数据/演示口径已在页面显著位置声明；真实数据没有编造来源或更新时间。
 - [ ] `<dr-sql>` 三个页签都切换正常，页签紧贴内容；SQL 高亮与复制按钮可用；未声明 `sql.code` 时 SQL 页签为禁用状态且面板不显示。
-- [ ] `<dr-triage>` 至少定位到一个根因块；每条剪枝叶子都有核心数据和剪枝结论；点击任意节点只会移动选中态，剪枝/根因状态与文字结论保持不变。
+- [ ] `<dr-triage>` 至少定位到一个根因（`root-cause` 叶子）；每个节点都有 `process`、`conclusion` 与对应 `<template data-dr-triage-view>` 详情；点击任意节点只移动选中态并在下方加载该节点的模板（含其中的 SQL / 数据 / 图表）与结论，剪枝/根因状态、主卡文案和布局保持不变；未配置模板时有友好提示；剪枝节点明显淡化。
 - [ ] 用到扩展图表、Mermaid、Infographic、T8 时对应运行时已由 compose 自动内联；`dr-table` 的导出 CSV、复制表格正常。
-- [ ] 手机宽度下卡片单列、宽表横向滚动、排查树可横向滚动，不挤压变形。
+- [ ] 手机宽度下卡片单列、宽表与详情内证据卡横向滚动，排查图主流程不挤压变形，页面无横向溢出。
 - [ ] 打印样式下卡片阴影移除、主要模块不被拆页。

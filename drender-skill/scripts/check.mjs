@@ -242,18 +242,15 @@ function checkTriage(errors, spec) {
     }
     if (!STATUSES.has(node.status)) errors.push(`${path}: status must be active | pruned | root-cause (got ${short(node.status)})`);
     if (node.status === 'root-cause') rootCause += 1;
-    if (node.width !== undefined && (!isNum(node.width) || node.width < 240)) errors.push(`${path}: width should be a number >= 240`);
+    if (typeof node.process !== 'string' || !node.process.trim()) errors.push(`${path}: process is required (short investigation text shown on the flow card)`);
+    if (typeof node.conclusion !== 'string' || !node.conclusion.trim()) errors.push(`${path}: conclusion is required (shown on the flow card and in the detail conclusion block)`);
+    if (node.badge !== undefined && typeof node.badge !== 'string') errors.push(`${path}: badge must be a string`);
+    if (node.tag !== undefined && typeof node.tag !== 'string') errors.push(`${path}: tag must be a string`);
+    if (node.view !== undefined && (typeof node.view !== 'string' || !node.view.trim())) errors.push(`${path}: view must be a non-empty template key string when provided (omit it to use node.id)`);
+    if (node.dag !== undefined) errors.push(`${path}: dag is not a dr-triage field; put rich SQL/data/chart HTML inside <template data-dr-triage-view="..."> instead`);
     const children = Array.isArray(node.children) ? node.children : [];
     if (node.children !== undefined && !Array.isArray(node.children)) errors.push(`${path}: children must be an array`);
-    if (!children.length) {
-      leaves += 1;
-      if (path !== 'root' && path !== '$.root') {
-        if (node.status !== 'root-cause' && (typeof node.core !== 'string' || !node.core.trim())) errors.push(`${path}: leaf core data is required`);
-        if (typeof node.verdict !== 'string' || !node.verdict.trim()) errors.push(`${path}: leaf verdict/conclusion is required`);
-      }
-    } else if (path !== '$.root' && typeof node.summary !== 'string') {
-      errors.push(`${path}: internal level needs a short summary`);
-    }
+    if (!children.length) leaves += 1;
     children.forEach((child, index) => walk(child, `${path}.children[${index}]`));
   };
   walk(spec.root, '$.root');
@@ -262,6 +259,8 @@ function checkTriage(errors, spec) {
   if (rootCause > 1) errors.push(`${where}: expected one root-cause leaf, found ${rootCause}`);
   if (spec.selectable !== undefined && typeof spec.selectable !== 'boolean') errors.push(`${where}: selectable must be boolean`);
   if (spec.interactive !== undefined && typeof spec.interactive !== 'boolean') errors.push(`${where}: interactive must be boolean`);
+  if (spec.legend !== undefined && typeof spec.legend !== 'boolean') errors.push(`${where}: legend must be boolean`);
+  for (const key of ['title', 'subtitle', 'caption', 'selectionHint']) if (spec[key] !== undefined && typeof spec[key] !== 'string') errors.push(`${where}: ${key} must be a string`);
   return { nodes, leaves };
 }
 
@@ -275,36 +274,81 @@ async function checkFile(file) {
   const errors = [];
   const stats = [];
   const pattern = /<(dr-sql|dr-chart|dr-table|dr-triage|dr-kpi|dr-ranking|dr-pivot|dr-findings|dr-provenance|dr-quality|dr-code|dr-mermaid|dr-infographic|dr-t8|dr-excalidraw)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
-  let match;
+  const templatePattern = /<template\b([^>]*)>([\s\S]*?)<\/template>/gi;
   let count = 0;
-  while ((match = pattern.exec(markup))) {
-    count += 1;
-    const [, tag, , body] = match;
-    const json = /<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/i.exec(body);
-    if (!json) { errors.push(`${tag} #${count}: missing <script type="application/json">`); continue; }
-    let spec;
-    try { spec = JSON.parse(json[1]); } catch (error) { errors.push(`${tag} #${count}: invalid JSON — ${error.message}`); continue; }
-    if (!isObject(spec)) { errors.push(`${tag} #${count}: config must be a JSON object`); continue; }
-    const before = errors.length;
-    if (tag === 'dr-sql') {
-      checkSql(errors, spec);
-      const rows = spec.data?.rows?.length || 0;
-      stats.push(`${tag} #${count}: ${rows} rows, chart=${String(spec.visualization?.type || 'line')}, sql=${spec.sql?.code ? 'yes' : 'disabled'}, notes=${spec.notes ? (Array.isArray(spec.notes) ? spec.notes.length : 1) : 0}`);
-    } else if (tag === 'dr-chart') {
-      checkChart(errors, spec);
-      stats.push(`${tag} #${count}: chart=${String(spec.visualization?.type || 'line')}`);
-    } else if (tag === 'dr-table') {
-      checkTable(errors, spec);
-      stats.push(`${tag} #${count}: ${(spec.rows || spec.data?.rows || []).length} rows`);
-    } else if (tag === 'dr-triage') {
-      const info = checkTriage(errors, spec);
-      stats.push(`${tag} #${count}: ${info.nodes} nodes, ${info.leaves} leaves`);
-    } else {
-      checkExtraComponent(errors, tag, spec);
-      stats.push(`${tag} #${count}: ok`);
+
+  const inspectComponents = (source, scope = '') => {
+    const localPattern = new RegExp(pattern.source, pattern.flags);
+    let match;
+    let nestedCount = 0;
+    let nestedErrors = 0;
+    while ((match = localPattern.exec(source))) {
+      count += 1;
+      nestedCount += 1;
+      const [, rawTag, , body] = match;
+      const tag = rawTag.toLowerCase();
+      const label = scope ? `${scope}/${tag} #${count}` : `${tag} #${count}`;
+      const errorsBefore = errors.length;
+      const json = /<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/i.exec(body);
+      if (!json) { errors.push(`${label}: missing <script type="application/json">`); nestedErrors += errors.length - errorsBefore; continue; }
+      let spec;
+      try { spec = JSON.parse(json[1]); } catch (error) { errors.push(`${label}: invalid JSON — ${error.message}`); nestedErrors += errors.length - errorsBefore; continue; }
+      if (!isObject(spec)) { errors.push(`${label}: config must be a JSON object`); nestedErrors += errors.length - errorsBefore; continue; }
+      if (tag === 'dr-sql') {
+        checkSql(errors, spec);
+        const rows = spec.data?.rows?.length || 0;
+        stats.push(`${label}: ${rows} rows, chart=${String(spec.visualization?.type || 'line')}, sql=${spec.sql?.code ? 'yes' : 'disabled'}, notes=${spec.notes ? (Array.isArray(spec.notes) ? spec.notes.length : 1) : 0}`);
+      } else if (tag === 'dr-chart') {
+        checkChart(errors, spec);
+        stats.push(`${label}: chart=${String(spec.visualization?.type || 'line')}`);
+      } else if (tag === 'dr-table') {
+        checkTable(errors, spec);
+        stats.push(`${label}: ${(spec.rows || spec.data?.rows || []).length} rows`);
+      } else if (tag === 'dr-triage') {
+        const info = checkTriage(errors, spec);
+        const templates = [];
+        const keys = new Set();
+        let templateMatch;
+        const templateRegex = new RegExp(templatePattern.source, templatePattern.flags);
+        while ((templateMatch = templateRegex.exec(body))) {
+          const attrs = templateMatch[1];
+          const keyMatch = /\bdata-dr-triage-view\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+          if (!keyMatch) { errors.push(`${label}: <template> inside dr-triage needs a data-dr-triage-view="key" attribute`); continue; }
+          const key = keyMatch[1] ?? keyMatch[2] ?? keyMatch[3] ?? '';
+          if (!key.trim()) { errors.push(`${label}: template data-dr-triage-view cannot be empty`); continue; }
+          if (keys.has(key)) { errors.push(`${label}: duplicate detail template "${key}"`); continue; }
+          keys.add(key);
+          const content = templateMatch[2];
+          if (!content.trim()) { errors.push(`${label}: detail template "${key}" is empty`); continue; }
+          templates.push({ key, content });
+        }
+        stats.push(`${label}: ${info.nodes} nodes, ${info.leaves} leaves, ${templates.length} detail template(s)`);
+        const explicitViews = [];
+        const collectViews = (node, path) => { if (!isObject(node)) return; if (node.view !== undefined && typeof node.view === 'string') explicitViews.push({ view: node.view, path }); (Array.isArray(node.children) ? node.children : []).forEach((child, index) => collectViews(child, `${path}.children[${index}]`)); };
+        collectViews(spec.root, '$.root');
+        for (const entry of explicitViews) {
+          if (entry.view && !keys.has(entry.view)) errors.push(`${label}: ${entry.path}.view references missing detail template "${entry.view}"`);
+        }
+        for (const template of templates) {
+          const nested = inspectComponents(template.content, `template[${template.key}]`);
+          stats.push(`${label} → template[${template.key}]: ${nested.count} embedded component(s)${nested.errors ? `, ${nested.errors} error(s)` : ''}`);
+        }
+        const newNodeErrors = errors.slice(errorsBefore).filter((message) => !message.includes('template[')).length;
+        if (newNodeErrors) stats.push(`${label}: ${newNodeErrors} error(s)`);
+        nestedErrors += errors.length - errorsBefore;
+        continue;
+      } else {
+        checkExtraComponent(errors, tag, spec);
+        stats.push(`${label}: ok`);
+      }
+      const added = errors.length - errorsBefore;
+      nestedErrors += added;
+      if (added) stats.push(`${label}: ${added} error(s)`);
     }
-    if (errors.length > before) stats.push(`${tag} #${count}: ${errors.length - before} error(s)`);
-  }
+    return { count: nestedCount, errors: nestedErrors };
+  };
+
+  inspectComponents(markup);
   // Authoring hygiene on the whole document.
   const composed = html.includes('<!-- drender-skill runtime') || html.includes('dr-sql {') || html.includes('--dr-bg');
   if (composed) {

@@ -408,6 +408,17 @@ export function refreshECharts() {
   }
 }
 
+export function disposeECharts(element) {
+  const chart = element && element.__drChart;
+  if (!chart) return;
+  try {
+    if (typeof chart.dispose === 'function') chart.dispose();
+    else if (typeof chart.destroy === 'function') chart.destroy();
+  } catch { /* already disposed */ }
+  instances.delete(chart);
+  try { delete element.__drChart; } catch { element.__drChart = undefined; }
+}
+
 let resizeTimer = 0;
 if (typeof window !== 'undefined') {
   window.addEventListener('resize', () => {

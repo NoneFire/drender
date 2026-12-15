@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>支付转化率为什么在 10:00 骤降？· 数据排查复盘</title>
-<meta name="description" content="用 drender-skill 生成的支付转化率异常排查报告：KPI、SQL 证据卡、AntV G6 数据排查树。">
+<meta name="description" content="用 drender-skill 生成的支付转化率异常排查报告：KPI、SQL 证据卡、缩进推理流排查图与可点击查看的详细证据。">
 <!-- drender:styles -->
 </head>
 <body class="dr-body">
@@ -57,7 +57,7 @@
         <h3 class="dr-kpi-label">已剪枝分支</h3>
         <p class="dr-kpi-value is-blue">4<span class="dr-unit">条分支</span></p>
         <div class="dr-kpi-foot"><span class="dr-delta dr-delta-gray">已排除</span><span>埋点 · 版本 · 网络 · 风控</span></div>
-        <p class="dr-kpi-note">每条分支都保留核心数据与剪枝结论，见下方排查树。</p>
+        <p class="dr-kpi-note">每条分支都保留核心数据与剪枝结论，见下方排查图。</p>
       </article>
     </div>
   </section>
@@ -82,7 +82,7 @@
         <p class="dr-callout-text"><strong>建议：</strong>立即续签证书或切换备用证书；对 09:58–10:30 的挂起订单做补单与对账。</p>
         <div class="dr-callout-actions">
           <a class="dr-evidence-link" href="#ev-conversion">证据 01 · 分时转化率</a>
-          <a class="dr-evidence-link" href="#ev-triage">证据 02 · 排查树</a>
+          <a class="dr-evidence-link" href="#ev-triage">证据 02 · 排查图</a>
         </div>
       </div>
     </div>
@@ -150,68 +150,73 @@
     <div class="dr-section-head">
       <span class="dr-section-num">03</span>
       <div>
-        <h2 class="dr-section-title">排查路径：先排除，再收敛</h2>
-        <p class="dr-section-desc">缩进线只保留「层级 + 结论摘要」，注意力留给叶子块：名称、核心数据、剪枝状态。蓝色是仍在追踪的路径，灰色是被排除的分支，绿色是根因。</p>
+        <h2 class="dr-section-title">排查图：缩进推理流，点开看过程</h2>
+        <p class="dr-section-desc">主流程照着一张张推理卡片读：缩进表示层级，每张卡写清猜测、过程与结论。蓝色命中下钻，淡灰色已剪枝，绿色锁定根因；点击任意节点，下方内容框会换成该节点的详细证据——带 SQL、数据和图表的排查过程，以及结论。</p>
       </div>
     </div>
 
     <dr-triage id="ev-triage">
     <script type="application/json">
     {
-      "title": "数据排查树 · 叶子节点块视图",
-      "subtitle": "支付转化率骤降 (-28.4%) · 缩进脉络 + 叶子块展示 (name / 核心数据 / 剪枝状态)",
-      "caption": "读图：点击任意节点只会选中它；蓝色是追踪中路径，灰色是已剪枝分支，绿色是根因。节点状态来自数据快照，不随点击改变。",
+      "title": "数据排查图 · 缩进推理流 + 节点详情",
+      "subtitle": "支付转化率骤降（-28.4%）· 合成演示数据",
+      "caption": "读图：蓝色命中下钻，灰色已剪枝，绿色锁定根因；点击节点查看对应的详细过程与结论。",
       "root": {
         "id": "root",
-        "label": "L0 · 支付转化率骤降",
-        "delta": "10:00~10:30 环比 -28.4%",
+        "label": "支付转化率骤降 28.4%（10:00–10:30）",
         "status": "active",
+        "process": "转化率均值由基线 82.0% 跌至 58.7%，10:30 单点仅 50.2%。",
+        "conclusion": "根因锁定：三方收单 ApplePay 回调 TLS 证书于 09:58 过期，解释 96% 的转化跌幅。",
         "children": [
           {
             "id": "tracking",
-            "label": "上游埋点采集延迟",
+            "label": "L1 猜测 1：上游埋点 / 日志上报延迟",
             "status": "pruned",
-            "core": "事件上报量 12.4w（基线 12.5w，波动 -0.8%）",
-            "verdict": "采集链路正常"
+            "process": "核对 Kafka 积压、埋点上报量与订单库表",
+            "conclusion": "库表与埋点一致，误差 \u003c0.2%，采集链路正常"
           },
           {
             "id": "dimension",
-            "label": "L1 · 端与渠道维度拆解",
-            "summary": "iOS -46.2% · 未剪枝(下钻中)",
+            "label": "L1 猜测 2：特定客户端或流量渠道异常",
             "status": "active",
+            "process": "按端（iOS / Android / H5）与投放渠道拆解转化环比",
+            "conclusion": "仅 iOS 暴跌 46.2%（Android / H5 持平），各投放渠道 iOS 同步下滑",
             "children": [
               {
                 "id": "ios-version",
-                "label": "iOS App 版本兼容性",
+                "label": "L2 猜测 2.1：iOS 新版本 v4.12 兼容 Bug",
                 "status": "pruned",
-                "core": "v4.12 跌幅 -45.8% vs 历史版本 -46.5%",
-                "verdict": "各版本普跌，排除单版本缺陷"
+                "process": "按 iOS 版本拆分转化率，对比 v4.12 与历史版本",
+                "conclusion": "v4.12 跌 45.8%、历史版本跌 46.5%，各版本普跌，排除单版本缺陷"
               },
               {
                 "id": "gateway",
-                "label": "L2 · 支付网关接口状态",
-                "summary": "504 占比 19.0% · 未剪枝(下钻中)",
+                "label": "L2 猜测 2.2：支付网关接口异常或超时",
                 "status": "active",
+                "process": "查 pay_gateway_log 状态码与错误码分布",
+                "conclusion": "504 超时占比由 1.1% 升至 19.0%，其他错误码平稳，围绕 504 继续拆解",
                 "children": [
                   {
                     "id": "network",
-                    "label": "运营商网络波动",
+                    "label": "L3 猜测 2.2.1：区域或运营商弱网波动",
                     "status": "pruned",
-                    "core": "Wi-Fi 超时 18.7% vs 5G 超时 19.3%",
-                    "verdict": "网络环境无差异，排除运营商因素"
+                    "process": "对比 Wi-Fi 与 5G 的 504 超时率",
+                    "conclusion": "Wi-Fi 18.7% vs 5G 19.3%，两类网络同步超时，排除运营商弱网"
                   },
                   {
                     "id": "acquirer",
-                    "label": "L3 · 收单通道分流比",
-                    "summary": "ApplePay 超时 64.2% · 已定位 L4",
+                    "label": "L3 猜测 2.2.2：特定收单支付通道响应超时",
                     "status": "active",
+                    "badge": "聚焦 L4",
+                    "process": "拆解 ApplePay / 微信 / 支付宝的成功率与响应时间 RT",
+                    "conclusion": "仅 ApplePay 超时率 64.2%（RT 升至 5000ms），聚焦 L4 证书与回调链路",
                     "children": [
                       {
                         "id": "certificate",
-                        "label": "三方收单证书过期（09:58 失效）",
+                        "label": "L4 根因：三方收单 ApplePay 回调 TLS 证书 09:58 过期",
                         "status": "root-cause",
-                        "core": "回调断连率 64.2%（基线 1.1%）· 解释 96% 跌幅",
-                        "verdict": "未剪枝（保留主因） · 建议：立即续签/切备用证书"
+                        "process": "核对网关出口 SSL 握手报错时间点",
+                        "conclusion": "断连率 64.2%，解释 96% 跌幅；立即续签或切备用证书并补单对账"
                       }
                     ]
                   }
@@ -221,16 +226,17 @@
           },
           {
             "id": "risk",
-            "label": "L1 · 支付方式与风控策略",
+            "label": "L1 猜测 3：风控误杀或优惠券策略异常",
             "status": "pruned",
-            "summary": "经 L2 风控规则下钻至 L3 核验后已剪枝",
+            "process": "核对风控拦截量、实际误杀与用券 / 无券转化",
+            "conclusion": "误杀仅占总单量 0.8%，无券订单同步下跌，该方向已剪枝",
             "children": [
               {
                 "id": "risk-false-positive",
-                "label": "L3 · 风控误杀量核算",
+                "label": "L3 核验：风控误杀量核算",
                 "status": "pruned",
-                "core": "风控拦截微升 3.0%，但实际误杀仅占总单量 0.8%",
-                "verdict": "非主因，分支已收口"
+                "process": "按规则命中逐单回溯，拆分拦截量与实际误杀订单",
+                "conclusion": "实际误杀仅占总单量 0.8%，无法解释 28.4% 的转化跌幅，维持剪枝"
               }
             ]
           }
@@ -238,6 +244,1220 @@
       }
     }
     </script>
+    <template data-dr-triage-view="root">
+      <p class="dr-triage-brief"><strong>排查思路</strong> 先用分时曲线确认异常起点与幅度，再按「非支付链路排除 → 支付链路下钻 → 收单通道收敛」逐层定位。下方是贯穿全程的现象基线证据；点击上方其他节点，可查看对应环节的取数、图表、明细与 SQL。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L0 · 现象基线",
+        "title": "支付转化率 10:00 起快速偏离基线",
+        "subtitle": "每 5 分钟一个观测点；09:55 前实际值与基线几乎重合，10:00 起明显走弱。",
+        "revision": "源端快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "line",
+          "x": "minute",
+          "series": [
+            {
+              "field": "conversion_rate",
+              "name": "实际转化率",
+              "color": "#2563EB",
+              "lineWidth": 2.4
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线（前 4 周同时段）",
+              "color": "#94A3B8",
+              "lineWidth": 1.8,
+              "lineDash": [
+                5,
+                4
+              ]
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0.45,
+            0.9
+          ],
+          "height": 270
+        },
+        "data": {
+          "dataset": "dws_pay_conversion_minute",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "minute",
+              "label": "时段",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "conversion_rate",
+              "label": "实际支付转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "deviation_pp",
+              "label": "较基线偏离",
+              "format": {
+                "style": "percentage-points",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "minute": "09:30",
+              "conversion_rate": 0.821,
+              "baseline_rate": 0.821,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "09:35",
+              "conversion_rate": 0.819,
+              "baseline_rate": 0.819,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "09:40",
+              "conversion_rate": 0.823,
+              "baseline_rate": 0.823,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "09:45",
+              "conversion_rate": 0.82,
+              "baseline_rate": 0.82,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "09:50",
+              "conversion_rate": 0.818,
+              "baseline_rate": 0.818,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "09:55",
+              "conversion_rate": 0.821,
+              "baseline_rate": 0.821,
+              "deviation_pp": 0
+            },
+            {
+              "minute": "10:00",
+              "conversion_rate": 0.706,
+              "baseline_rate": 0.822,
+              "deviation_pp": -0.116
+            },
+            {
+              "minute": "10:05",
+              "conversion_rate": 0.63,
+              "baseline_rate": 0.819,
+              "deviation_pp": -0.189
+            },
+            {
+              "minute": "10:10",
+              "conversion_rate": 0.589,
+              "baseline_rate": 0.82,
+              "deviation_pp": -0.231
+            },
+            {
+              "minute": "10:15",
+              "conversion_rate": 0.572,
+              "baseline_rate": 0.82,
+              "deviation_pp": -0.248
+            },
+            {
+              "minute": "10:20",
+              "conversion_rate": 0.56,
+              "baseline_rate": 0.823,
+              "deviation_pp": -0.263
+            },
+            {
+              "minute": "10:25",
+              "conversion_rate": 0.55,
+              "baseline_rate": 0.818,
+              "deviation_pp": -0.268
+            },
+            {
+              "minute": "10:30",
+              "conversion_rate": 0.502,
+              "baseline_rate": 0.818,
+              "deviation_pp": -0.316
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_conversion_minute",
+          "code": "-- L0 现象：分时支付转化率 vs 前 4 周同一时段基线（演示查询）\nWITH cur AS (\n  SELECT\n    DATE_FORMAT(paid_at, '%H:%i') AS minute,\n    SUM(status = 'SUCCESS') / NULLIF(COUNT(*), 0) AS conversion_rate\n  FROM dwd_pay_order\n  WHERE paid_at >= '2026-10-16 09:30:00'\n    AND paid_at \u003c  '2026-10-16 10:35:00'\n  GROUP BY 1\n),\nbase AS (\n  SELECT minute, AVG(conversion_rate) AS baseline_rate\n  FROM dws_pay_conversion_baseline\n  WHERE weekday = 5\n  GROUP BY minute\n)\nSELECT c.minute, c.conversion_rate, b.baseline_rate,\n       c.conversion_rate - b.baseline_rate AS deviation_pp\nFROM cur c LEFT JOIN base b USING (minute)\nORDER BY c.minute;"
+        },
+        "notesTitle": "备注",
+        "notes": [
+          {
+            "tone": "info",
+            "label": "口径",
+            "text": "支付转化率 = 支付成功订单数 ÷ 发起支付订单数；基线为前 4 周同一星期几、同一 5 分钟时段的均值。"
+          },
+          {
+            "tone": "warning",
+            "label": "演示数据",
+            "text": "本页所有数值、图表与 SQL 均为合成演示，不代表真实业务表现。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="tracking">
+      <p class="dr-triage-brief"><strong>先查数据源是否可信</strong> 并行核对消息队列积压、埋点上报量与订单库支付成功单量，再比较埋点与库表的偏差。若源头数据正常，上报延迟就不能解释转化率下跌。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L1 · 埋点与上报核验",
+        "title": "埋点上报量与基线基本重合",
+        "subtitle": "同一时段 10 分钟粒度对照；若上报延迟或丢数，实际量应明显低于基线或出现时间错位。",
+        "revision": "聚合快照 · 10 分钟粒度",
+        "visualization": {
+          "type": "line",
+          "x": "minute",
+          "series": [
+            {
+              "field": "report_count",
+              "name": "实际事件上报量",
+              "color": "#2563EB",
+              "lineWidth": 2.2
+            },
+            {
+              "field": "baseline_count",
+              "name": "基线上报量",
+              "color": "#94A3B8",
+              "lineWidth": 1.8,
+              "lineDash": [
+                5,
+                4
+              ]
+            }
+          ],
+          "valueFormat": {
+            "style": "integer"
+          },
+          "yDomain": [
+            16500,
+            18500
+          ],
+          "height": 240
+        },
+        "data": {
+          "dataset": "dws_event_report_10min",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "minute",
+              "label": "时段",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "report_count",
+              "label": "实际事件上报量（条）",
+              "format": {
+                "style": "integer"
+              }
+            },
+            {
+              "key": "baseline_count",
+              "label": "基线上报量（条）",
+              "format": {
+                "style": "integer"
+              }
+            },
+            {
+              "key": "deviation_pct",
+              "label": "较基线变化",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "minute": "09:30",
+              "report_count": 17780,
+              "baseline_count": 17860,
+              "deviation_pct": -0.0045
+            },
+            {
+              "minute": "09:40",
+              "report_count": 17840,
+              "baseline_count": 17870,
+              "deviation_pct": -0.0017
+            },
+            {
+              "minute": "09:50",
+              "report_count": 17710,
+              "baseline_count": 17850,
+              "deviation_pct": -0.0078
+            },
+            {
+              "minute": "10:00",
+              "report_count": 17720,
+              "baseline_count": 17860,
+              "deviation_pct": -0.0078
+            },
+            {
+              "minute": "10:10",
+              "report_count": 17660,
+              "baseline_count": 17840,
+              "deviation_pct": -0.0101
+            },
+            {
+              "minute": "10:20",
+              "report_count": 17580,
+              "baseline_count": 17830,
+              "deviation_pct": -0.014
+            },
+            {
+              "minute": "10:30",
+              "report_count": 17610,
+              "baseline_count": 17810,
+              "deviation_pct": -0.0112
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_event_report_10min",
+          "code": "-- L1 埋点核验：10 分钟粒度事件上报量与基线（演示查询）\nSELECT\n  DATE_FORMAT(report_time, '%H:%i') AS minute,\n  COUNT(*) AS report_count,\n  b.baseline_count,\n  ROUND((COUNT(*) - b.baseline_count) / b.baseline_count, 4) AS deviation_pct\nFROM dwd_event_report r\nJOIN dws_event_report_10min_baseline b USING (time_bucket)\nWHERE r.event_name = 'pay_submit'\n  AND r.report_time BETWEEN '2026-10-16 09:30:00' AND '2026-10-16 10:30:00'\nGROUP BY 1, b.baseline_count\nORDER BY 1;"
+        },
+        "notes": [
+          {
+            "tone": "success",
+            "label": "读数",
+            "text": "10:00–10:30 埋点上报量较基线仅低约 0.8%；Kafka 消费延迟小于 1 秒，订单库表与埋点支付成功单量误差小于 0.2%，排除上报延迟。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="dimension">
+      <p class="dr-triage-brief"><strong>拆解维度</strong> 分别按客户端（iOS / Android / H5）和投放渠道计算窗口转化率相对基线的变化，确认跌幅是全面下降，还是集中在单一端或单一来源。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L1 · 客户端转化拆解",
+        "title": "仅 iOS 转化率相对基线大幅下滑",
+        "subtitle": "按客户端对照 10:00–10:30 转化率与各自基线；Android、H5 基本持平。",
+        "revision": "聚合快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "column",
+          "x": "client",
+          "series": [
+            {
+              "field": "current_rate",
+              "name": "10:00–10:30 实际",
+              "color": "#2563EB"
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线",
+              "color": "#CBD5E1"
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.9
+          ],
+          "height": 240
+        },
+        "data": {
+          "dataset": "dws_pay_conversion_by_client",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "client",
+              "label": "客户端",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "current_rate",
+              "label": "窗口实际转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "change_pct",
+              "label": "相对基线变化",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "client": "iOS",
+              "current_rate": 0.441,
+              "baseline_rate": 0.82,
+              "change_pct": -0.462
+            },
+            {
+              "client": "Android",
+              "current_rate": 0.814,
+              "baseline_rate": 0.815,
+              "change_pct": -0.001
+            },
+            {
+              "client": "H5",
+              "current_rate": 0.827,
+              "baseline_rate": 0.83,
+              "change_pct": -0.004
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_conversion_by_client",
+          "code": "-- L1 维度拆解：分客户端支付转化率 vs 基线（演示查询）\nSELECT\n  client_type AS client,\n  ROUND(SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0), 4) AS current_rate,\n  ROUND(AVG(baseline_rate), 4) AS baseline_rate,\n  ROUND((SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0) - AVG(baseline_rate))\n        / AVG(baseline_rate), 4) AS change_pct\nFROM dws_pay_conversion_by_client\nWHERE dt = '2026-10-16' AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY change_pct;"
+        },
+        "notes": [
+          {
+            "tone": "info",
+            "label": "读数",
+            "text": "iOS 由基线 82.0% 降至 44.1%，相对降幅 46.2%；Android 与 H5 变化均在 0.5% 以内。按投放渠道（自然流量、信息流、搜索）交叉复核，iOS 跌幅均在 44%–48%。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="ios-version">
+      <p class="dr-triage-brief"><strong>验证版本假设</strong> 将 iOS 流量按 App 版本拆分，比较 v4.12 与历史版本在同一时段相对各自基线的跌幅。只有新版本异常，才支持「新版本兼容 Bug」；实际上各版本同步下跌。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L2 · iOS 分版本对照",
+        "title": "v4.12 与历史版本同步下跌",
+        "subtitle": "比较新版本与历史版本相对各自基线的变化；只有新版本异常才支持「兼容 Bug」假设。",
+        "revision": "聚合快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "column",
+          "x": "app_version",
+          "series": [
+            {
+              "field": "current_rate",
+              "name": "窗口实际转化率",
+              "color": "#2563EB"
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线转化率",
+              "color": "#CBD5E1"
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.9
+          ],
+          "height": 240
+        },
+        "data": {
+          "dataset": "dws_pay_conversion_by_appver",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "app_version",
+              "label": "iOS 版本分组",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "current_rate",
+              "label": "窗口实际转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "change_pct",
+              "label": "相对基线变化",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "app_version": "v4.12（新版本）",
+              "current_rate": 0.445,
+              "baseline_rate": 0.821,
+              "change_pct": -0.458
+            },
+            {
+              "app_version": "v4.11 及以前",
+              "current_rate": 0.438,
+              "baseline_rate": 0.819,
+              "change_pct": -0.465
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_conversion_by_appver",
+          "code": "-- L2 验证新版本假设：v4.12 与历史版本分别对比自身基线（演示查询）\nSELECT\n  CASE WHEN app_version = '4.12.0' THEN 'v4.12（新版本）' ELSE 'v4.11 及以前' END AS app_version,\n  ROUND(SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0), 4) AS current_rate,\n  ROUND(AVG(baseline_rate), 4) AS baseline_rate,\n  ROUND((SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0) - AVG(baseline_rate))\n        / AVG(baseline_rate), 4) AS change_pct\nFROM dws_pay_conversion_by_appver\nWHERE dt = '2026-10-16' AND os = 'iOS'\n  AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY change_pct;"
+        },
+        "notes": [
+          {
+            "tone": "info",
+            "label": "读数",
+            "text": "新版本 v4.12 相对基线下跌 45.8%，历史版本整体下跌 46.5%，方向与幅度一致，属于各版本普跌；排除单一版本兼容缺陷。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="gateway">
+      <p class="dr-triage-brief"><strong>检查支付网关日志</strong> 从 <code>pay_gateway_log</code> 拉取 10:00–10:30 的响应状态码，按错误类型计算 504 超时占比并与基线比较，先定位是哪一类错误在抬升。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L2 · 支付网关日志",
+        "title": "504 超时占比自 10:00 起抬升",
+        "subtitle": "从 pay_gateway_log 按 5 分钟统计 504 占全部网关响应的比例，并与基线比较。",
+        "revision": "日志聚合 · 5 分钟粒度",
+        "visualization": {
+          "type": "line",
+          "x": "minute",
+          "series": [
+            {
+              "field": "timeout_rate",
+              "name": "504 超时占比",
+              "color": "#D97706",
+              "lineWidth": 2.4
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线",
+              "color": "#94A3B8",
+              "lineWidth": 1.8,
+              "lineDash": [
+                5,
+                4
+              ]
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.28
+          ],
+          "height": 240
+        },
+        "data": {
+          "dataset": "dws_pay_gateway_status_5min",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "minute",
+              "label": "时段",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "timeout_rate",
+              "label": "504 超时占比",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线 504 占比",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "minute": "09:45",
+              "timeout_rate": 0.011,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "09:50",
+              "timeout_rate": 0.012,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "09:55",
+              "timeout_rate": 0.01,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:00",
+              "timeout_rate": 0.108,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:05",
+              "timeout_rate": 0.154,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:10",
+              "timeout_rate": 0.186,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:15",
+              "timeout_rate": 0.199,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:20",
+              "timeout_rate": 0.214,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:25",
+              "timeout_rate": 0.225,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:30",
+              "timeout_rate": 0.244,
+              "baseline_rate": 0.011
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · pay_gateway_log",
+          "code": "-- L2 网关排查：按 5 分钟统计 504 响应占全部网关响应的比例（演示查询）\nSELECT\n  DATE_FORMAT(log_time, '%H:%i') AS minute,\n  ROUND(SUM(status_code = 504) / NULLIF(COUNT(*), 0), 4) AS timeout_rate,\n  ROUND(AVG(baseline_timeout_rate), 4) AS baseline_rate\nFROM pay_gateway_log\nWHERE log_time >= '2026-10-16 09:45:00' AND log_time \u003c '2026-10-16 10:35:00'\nGROUP BY 1\nORDER BY 1;"
+        },
+        "notes": [
+          {
+            "tone": "warning",
+            "label": "读数",
+            "text": "504 占比在 10:00 后快速上升，10:00–10:30 均值约 19.0%，基线 1.1%；4xx 与其他 5xx 错误码占比无显著变化，问题集中在网关超时。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="network">
+      <p class="dr-triage-brief"><strong>验证弱网与运营商假设</strong> 按接入网络类型与运营商拆分 504 超时率。如果只是部分区域或运营商弱网导致超时，组间应出现明显差异；实际各类网络同步抬升。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L3 · 网络类型与弱网对照",
+        "title": "Wi-Fi 与 5G 的 504 超时率同步抬升",
+        "subtitle": "按接入网络类型拆分窗口内的 504 超时率并与基线比较；若是区域弱网，应只有部分网络明显异常。",
+        "revision": "聚合快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "bar",
+          "x": "network",
+          "series": [
+            {
+              "field": "timeout_rate",
+              "name": "窗口 504 超时率",
+              "color": "#64748B"
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线",
+              "color": "#CBD5E1"
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.25
+          ],
+          "height": 220
+        },
+        "data": {
+          "dataset": "dws_pay_timeout_by_network",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "network",
+              "label": "接入网络",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "timeout_rate",
+              "label": "窗口 504 超时率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线 504 超时率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "gap_pp",
+              "label": "较基线抬升",
+              "format": {
+                "style": "percentage-points",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "network": "Wi-Fi",
+              "timeout_rate": 0.187,
+              "baseline_rate": 0.011,
+              "gap_pp": 0.176
+            },
+            {
+              "network": "5G",
+              "timeout_rate": 0.193,
+              "baseline_rate": 0.011,
+              "gap_pp": 0.182
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_timeout_by_network",
+          "code": "-- L3 验证弱网假设：按接入网络统计 504 超时率（演示查询）\nSELECT\n  access_network AS network,\n  ROUND(SUM(timeout_cnt) / NULLIF(SUM(request_cnt), 0), 4) AS timeout_rate,\n  ROUND(AVG(baseline_timeout_rate), 4) AS baseline_rate,\n  ROUND(SUM(timeout_cnt) / NULLIF(SUM(request_cnt), 0) - AVG(baseline_timeout_rate), 4) AS gap_pp\nFROM dws_pay_timeout_by_network\nWHERE dt = '2026-10-16' AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY timeout_rate;"
+        },
+        "notes": [
+          {
+            "tone": "info",
+            "label": "读数",
+            "text": "Wi-Fi 超时率 18.7%，5G 超时率 19.3%，两者仅差 0.6 个百分点且都远高于基线；按运营商进一步拆分同样没有明显差异，弱网假设不成立。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="acquirer">
+      <p class="dr-triage-brief"><strong>拆解收单通道</strong> 按实际收单支付方式统计窗口超时率、平均响应时间（RT）与基线差异。若是全局网关故障，各通道应一起抬升；实际只有 ApplePay 异常。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L3 · 收单支付通道拆解",
+        "title": "仅 ApplePay 超时率达到 64.2%",
+        "subtitle": "按实际收单支付方式统计 10:00–10:30 超时率与基线；平均响应时间 RT 见数据页签。",
+        "revision": "聚合快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "bar",
+          "x": "channel",
+          "series": [
+            {
+              "field": "timeout_rate",
+              "name": "窗口超时率",
+              "color": "#D97706"
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线超时率",
+              "color": "#CBD5E1"
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.72
+          ],
+          "height": 230
+        },
+        "data": {
+          "dataset": "dws_pay_channel_health",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "channel",
+              "label": "收单支付通道",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "timeout_rate",
+              "label": "窗口超时率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线超时率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "avg_rt_ms",
+              "label": "窗口平均 RT（ms）",
+              "format": {
+                "style": "integer"
+              }
+            },
+            {
+              "key": "baseline_rt_ms",
+              "label": "基线平均 RT（ms）",
+              "format": {
+                "style": "integer"
+              }
+            }
+          ],
+          "rows": [
+            {
+              "channel": "ApplePay",
+              "timeout_rate": 0.642,
+              "baseline_rate": 0.011,
+              "avg_rt_ms": 5000,
+              "baseline_rt_ms": 350
+            },
+            {
+              "channel": "微信支付",
+              "timeout_rate": 0.014,
+              "baseline_rate": 0.01,
+              "avg_rt_ms": 320,
+              "baseline_rt_ms": 310
+            },
+            {
+              "channel": "支付宝",
+              "timeout_rate": 0.016,
+              "baseline_rate": 0.011,
+              "avg_rt_ms": 280,
+              "baseline_rt_ms": 270
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_channel_health",
+          "code": "-- L3 收单通道拆解：按支付方式统计超时率与平均响应时间（演示查询）\nSELECT\n  acquirer_channel AS channel,\n  ROUND(SUM(timeout_cnt) / NULLIF(SUM(pay_cnt), 0), 4) AS timeout_rate,\n  ROUND(AVG(baseline_timeout_rate), 4) AS baseline_rate,\n  ROUND(AVG(avg_rt_ms)) AS avg_rt_ms,\n  ROUND(AVG(baseline_rt_ms)) AS baseline_rt_ms\nFROM dws_pay_channel_health\nWHERE dt = '2026-10-16' AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY timeout_rate DESC;"
+        },
+        "notes": [
+          {
+            "tone": "warning",
+            "label": "读数",
+            "text": "ApplePay 超时率 64.2%（基线 1.1%），平均响应时间由 350ms 升至 5000ms；微信支付、支付宝超时率均不高于 1.6%，响应时间正常。异常集中在单一收单通道。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="certificate">
+      <p class="dr-triage-brief"><strong>锁定根因</strong> 在 ApplePay 异常基础上，核对网关出口 SSL 握手日志与三方收单证书有效期，再把回调断连率的时间点与支付转化率跌幅对齐，估算解释度。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L4 · 根因证据",
+        "title": "ApplePay 回调断连率在 09:58 后陡升",
+        "subtitle": "三方收单证书于 09:58 过期，网关出口 SSL 握手验签失败，支付结果回调不通；断连率窗口均值 64.2%。",
+        "revision": "日志与证书快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "line",
+          "x": "minute",
+          "series": [
+            {
+              "field": "disconnect_rate",
+              "name": "ApplePay 回调断连率",
+              "color": "#059669",
+              "lineWidth": 2.4
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线断连率",
+              "color": "#94A3B8",
+              "lineWidth": 1.8,
+              "lineDash": [
+                5,
+                4
+              ]
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.8
+          ],
+          "height": 260
+        },
+        "data": {
+          "dataset": "dws_applepay_callback_health",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "minute",
+              "label": "时段",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "disconnect_rate",
+              "label": "回调断连率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线断连率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "minute": "09:45",
+              "disconnect_rate": 0.011,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "09:50",
+              "disconnect_rate": 0.01,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "09:55",
+              "disconnect_rate": 0.012,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:00",
+              "disconnect_rate": 0.558,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:05",
+              "disconnect_rate": 0.606,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:10",
+              "disconnect_rate": 0.638,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:15",
+              "disconnect_rate": 0.668,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:20",
+              "disconnect_rate": 0.694,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:25",
+              "disconnect_rate": 0.681,
+              "baseline_rate": 0.011
+            },
+            {
+              "minute": "10:30",
+              "disconnect_rate": 0.649,
+              "baseline_rate": 0.011
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_applepay_callback_health",
+          "code": "-- L4 根因：ApplePay 回调断连率分时走势 vs 基线（演示查询）\nSELECT\n  DATE_FORMAT(stat_time, '%H:%i') AS minute,\n  ROUND(SUM(disconnect_cnt) / NULLIF(SUM(callback_cnt), 0), 4) AS disconnect_rate,\n  ROUND(AVG(baseline_disconnect_rate), 4) AS baseline_rate\nFROM dws_applepay_callback_health\nWHERE dt = '2026-10-16' AND stat_time >= '2026-10-16 09:45:00' AND stat_time \u003c '2026-10-16 10:35:00'\nGROUP BY 1\nORDER BY 1;"
+        },
+        "notes": [
+          {
+            "tone": "success",
+            "label": "读数",
+            "text": "09:58 起网关出口 SSL 握手集中报验签失败；10:00–10:30 ApplePay 回调断连率均值 64.2%（基线 1.1%），将断连曲线与转化率跌幅对齐后，可解释约 96% 的转化跌幅。立即续签或切备用证书，并处理 09:58–10:30 挂起订单。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="risk">
+      <p class="dr-triage-brief"><strong>并行核验风控与优惠券</strong> 一边看风控规则拦截量与实际误杀占比，另一边看用券与无券订单的转化是否同步下跌。两类解释都需要足够的量级，才能解释 28.4% 的整体降幅。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L1 · 非支付因素 · 优惠券对照",
+        "title": "用券与无券订单转化率同步下跌",
+        "subtitle": "按是否使用优惠券拆分订单并对照各自基线；若优惠券策略导致下跌，应只在使用券订单中出现。",
+        "revision": "聚合快照 · 2026-10-16 11:05",
+        "visualization": {
+          "type": "column",
+          "x": "coupon_group",
+          "series": [
+            {
+              "field": "current_rate",
+              "name": "窗口实际转化率",
+              "color": "#2563EB"
+            },
+            {
+              "field": "baseline_rate",
+              "name": "基线转化率",
+              "color": "#CBD5E1"
+            }
+          ],
+          "valueFormat": {
+            "style": "percent",
+            "decimals": 1
+          },
+          "yDomain": [
+            0,
+            0.9
+          ],
+          "height": 240
+        },
+        "data": {
+          "dataset": "dws_pay_conversion_by_coupon",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "coupon_group",
+              "label": "订单分组",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "current_rate",
+              "label": "窗口实际转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "baseline_rate",
+              "label": "基线转化率",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            },
+            {
+              "key": "change_pct",
+              "label": "相对基线变化",
+              "format": {
+                "style": "percent",
+                "decimals": 1
+              }
+            }
+          ],
+          "rows": [
+            {
+              "coupon_group": "使用优惠券订单",
+              "current_rate": 0.595,
+              "baseline_rate": 0.835,
+              "change_pct": -0.287
+            },
+            {
+              "coupon_group": "未使用优惠券订单",
+              "current_rate": 0.573,
+              "baseline_rate": 0.805,
+              "change_pct": -0.288
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_pay_conversion_by_coupon",
+          "code": "-- L1 排除优惠券：用券 / 无券订单分别对比自身基线（演示查询）\nSELECT\n  CASE WHEN coupon_used = 1 THEN '使用优惠券订单' ELSE '未使用优惠券订单' END AS coupon_group,\n  ROUND(SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0), 4) AS current_rate,\n  ROUND(AVG(baseline_rate), 4) AS baseline_rate,\n  ROUND((SUM(paid_cnt) / NULLIF(SUM(start_cnt), 0) - AVG(baseline_rate))\n        / AVG(baseline_rate), 4) AS change_pct\nFROM dws_pay_conversion_by_coupon\nWHERE dt = '2026-10-16' AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY coupon_group;"
+        },
+        "notes": [
+          {
+            "tone": "info",
+            "label": "读数",
+            "text": "用券订单转化率下跌 28.7%，无券订单下跌 28.8%，两组几乎同步；同时风控规则命中拦截量仅微升 3.0%，实际误杀仅占总单量 0.8%，不足以解释整体降幅。该方向剪枝。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
+    <template data-dr-triage-view="risk-false-positive">
+      <p class="dr-triage-brief"><strong>核算风控真实影响</strong> 对命中风控规则的拦截订单逐单回溯，区分「规则命中」与「实际误杀」，再估计误杀订单占全部发起支付订单的比重，以及它对转化率的最大影响。</p>
+      <dr-sql>
+      <script type="application/json">
+      {
+        "kicker": "L3 · 风控误杀量核算",
+        "title": "逐单回溯拦截订单：确认误杀约占全部订单 0.8%",
+        "subtitle": "区分规则命中与实际误杀；四类规则合计确认误杀 312 单，相对全部发起支付订单 39,000 单仅占 0.8%。",
+        "revision": "回溯抽样快照 · 合成演示数据",
+        "visualization": {
+          "type": "donut",
+          "x": "rule_name",
+          "y": "false_positive_cnt",
+          "colors": [
+            "#2563EB",
+            "#60A5FA",
+            "#059669",
+            "#F59E0B"
+          ],
+          "valueFormat": {
+            "style": "integer"
+          },
+          "height": 230
+        },
+        "data": {
+          "dataset": "dws_risk_intercept_audit",
+          "updatedAt": "2026-10-16 11:05",
+          "columns": [
+            {
+              "key": "rule_name",
+              "label": "风控规则",
+              "format": {
+                "style": "text"
+              }
+            },
+            {
+              "key": "intercepted_cnt",
+              "label": "命中拦截单量",
+              "format": {
+                "style": "integer"
+              }
+            },
+            {
+              "key": "false_positive_cnt",
+              "label": "确认误杀单量",
+              "format": {
+                "style": "integer"
+              }
+            },
+            {
+              "key": "fp_share_total",
+              "label": "误杀占全部发起支付订单",
+              "format": {
+                "style": "percent",
+                "decimals": 2
+              }
+            }
+          ],
+          "rows": [
+            {
+              "rule_name": "支付频次异常",
+              "intercepted_cnt": 610,
+              "false_positive_cnt": 132,
+              "fp_share_total": 0.0033
+            },
+            {
+              "rule_name": "设备聚集规则",
+              "intercepted_cnt": 340,
+              "false_positive_cnt": 54,
+              "fp_share_total": 0.0014
+            },
+            {
+              "rule_name": "其他规则",
+              "intercepted_cnt": 180,
+              "false_positive_cnt": 88,
+              "fp_share_total": 0.0024
+            },
+            {
+              "rule_name": "优惠券套利",
+              "intercepted_cnt": 240,
+              "false_positive_cnt": 38,
+              "fp_share_total": 0.0009
+            }
+          ]
+        },
+        "sql": {
+          "dialect": "mysql",
+          "label": "源端取数 SQL · dws_risk_intercept_audit",
+          "code": "-- L3 风控误杀核算：逐单回溯结果按规则汇总（演示查询）\nSELECT\n  rule_name,\n  SUM(intercepted_cnt) AS intercepted_cnt,\n  SUM(false_positive_cnt) AS false_positive_cnt,\n  ROUND(SUM(false_positive_cnt) / 39000, 4) AS fp_share_total\nFROM dws_risk_intercept_audit\nWHERE dt = '2026-10-16' AND stat_window = '10:00-10:30'\nGROUP BY rule_name\nORDER BY false_positive_cnt DESC;"
+        },
+        "notes": [
+          {
+            "tone": "info",
+            "label": "读数",
+            "text": "四类规则合计确认误杀 312 单，占全部发起支付订单 39,000 单的 0.8%；相对 28.4% 的整体转化跌幅量级过小，不构成主因，维持剪枝。"
+          }
+        ]
+      }
+      </script>
+      </dr-sql>
+    </template>
     </dr-triage>
   </section>
 
@@ -315,8 +1535,8 @@
   </section>
 
   <footer class="dr-footer-rule">
-    <p><strong>数据说明</strong> 本页是 drender-skill 的合成演示报告，用于展示数据证据卡与 AntV 排查画布；不构成真实业务结论或投资建议。</p>
-    <p>离线单文件 · 图表由 AntV G2 渲染，排查树由 AntV G6 画布渲染 · 所有样式、运行时与数据均已内嵌。</p>
+    <p><strong>数据说明</strong> 本页是 drender-skill 的合成演示报告，用于展示数据证据卡、缩进推理流排查图与可点击切换的节点详细证据；不构成真实业务结论或投资建议。</p>
+    <p>离线单文件 · 图表由 AntV G2 渲染，排查图由内置 DOM / SVG 运行时绘制 · 所有样式、运行时与数据均已内嵌。</p>
   </footer>
 
 </main>

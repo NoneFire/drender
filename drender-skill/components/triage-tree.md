@@ -1,167 +1,221 @@
-# 数据排查树 · `<dr-triage>`（AntV G6 画布，只读选中）
+# 数据排查图 · `<dr-triage>`（缩进推理流 + 可自定义节点详情）
 
-用于展示一次数据异常排查的**下钻路径、被剪枝的分支和最终根因**。整棵树由 AntV G6 在 Canvas 上绘制；页面上方是 HTML 标题/图例，下面左侧是紧凑画布（浅点阵底纹），右侧是只读的节点详情栏。它对应「中间层级只留标题 + 结论摘要，叶子节点落成卡片」的参考设计。
+用于展示一次数据异常排查的**现象、猜测路径、被剪枝的分支和最终根因**。组件分上下两块：
 
-> **逻辑约定：点击节点只能“选中”，不能修改任何数据状态。** `pruned`（已剪枝）、`active`（未剪枝）、`root-cause`（根因块）、核心数据与剪枝结论都是数据快照里的事实；选中只改变视觉外圈和底部读出行，不会收起/展开、不会把“已剪枝”变成“未剪枝”，也不会改文字结论。
+1. **上方主流程：缩进推理流（Indented Reasoning Flow）**。每张卡写清标题、过程与结论；子节点向右缩进 50px，由带圆角的彩色连线从父卡引下来。顶部是标题与三色图例「命中下钻 / 已剪枝 / 根因锁定」。已剪枝节点明显淡化。
+2. **下方区块：所选节点的详细排查过程 + 结论**。未选中时显示操作提示；点击任意节点后，内容框立即换成该节点自己的详情——由作者用 `<template data-dr-triage-view="…">` 自定义，可以直接放 `<dr-sql>` 证据卡（可视化 / 数据 / SQL 三页签）、图表、数据表、指标卡、说明文案或任意 HTML；底部固定显示该节点的 `conclusion` 结论条。
+
+> **交互约定：点击节点只做“选中 + 切换下方详细过程与结论”。** `pruned`、`active`、`root-cause` 等状态，以及每张卡上的过程与结论，都是数据快照；选中只叠加蓝色外圈、底部“已选中”读行和下方内容，不会收起/展开、不会把“已剪枝”恢复成“未剪枝”，也不会改任何文字或布局。
+
+组件由 `assets/drender.js` 内置的 DOM / SVG 运行时绘制，**不再依赖 AntV G6，也不需要额外 vendor**。主流程卡片是原生 `<button>`，连接线是一层 `pointer-events:none` 的 SVG；详情框是普通 HTML 容器，模板里的 `dr-*` 组件在被选中时真实挂载。详情**不是 DAG 图，也没有 `dag` 字段**：过程长什么样完全由模板内容决定。
+
+## 完整示例
 
 ```html
 <dr-triage id="ev-triage">
 <script type="application/json">
 {
-  "title": "数据排查树 · 叶子节点块视图",
-  "subtitle": "支付转化率骤降 (-28.4%) · 缩进脉络 + 叶子块展示 (name / 核心数据 / 剪枝状态)",
-  "caption": "读图：点击任意节点只会选中它；状态来自数据快照，不随点击改变。",
+  "title": "数据排查图 · 缩进推理流 + 节点详情",
+  "subtitle": "支付转化率骤降（-28.4%）· 合成演示数据",
+  "caption": "读图：蓝色命中下钻，淡灰色已剪枝，绿色锁定根因；点击节点查看对应的详细过程与结论。",
   "root": {
     "id": "root",
-    "label": "L0 · 支付转化率骤降",
-    "delta": "10:00~10:30 环比 -28.4%",
+    "label": "支付转化率骤降 28.4%（10:00–10:30）",
     "status": "active",
+    "process": "转化率均值由基线 82.0% 跌至 58.7%，10:30 单点仅 50.2%。",
+    "conclusion": "根因锁定：三方收单 ApplePay 回调 TLS 证书于 09:58 过期，解释 96% 的转化跌幅。",
     "children": [
       {
         "id": "tracking",
-        "label": "上游埋点采集延迟",
+        "label": "L1 猜测 1：上游埋点 / 日志上报延迟",
         "status": "pruned",
-        "core": "事件上报量 12.4w（基线 12.5w，波动 -0.8%）",
-        "verdict": "采集链路正常"
+        "process": "核对 Kafka 积压、埋点上报量与订单库表",
+        "conclusion": "库表与埋点一致，误差 <0.2%，采集链路正常",
+        "children": []
       },
       {
-        "id": "gateway",
-        "label": "L2 · 支付网关接口状态",
-        "summary": "504 占比 19.0% · 未剪枝(下钻中)",
-        "status": "active",
-        "children": [
-          {
-            "id": "acquirer",
-            "label": "L3 · 收单通道分流比",
-            "summary": "ApplePay 超时 64.2% · 已定位 L4",
-            "status": "active",
-            "children": [
-              {
-                "id": "certificate",
-                "label": "三方收单证书过期（09:58 失效）",
-                "status": "root-cause",
-                "core": "回调断连率 64.2%（基线 1.1%）· 解释 96% 跌幅",
-                "verdict": "未剪枝（保留主因） · 建议：立即续签/切备用证书"
-              }
-            ]
-          }
-        ]
+        "id": "certificate",
+        "label": "L4 根因：三方收单 ApplePay 回调 TLS 证书 09:58 过期",
+        "status": "root-cause",
+        "process": "核对网关出口 SSL 握手报错时间点",
+        "conclusion": "断连率 64.2%，解释 96% 跌幅；立即续签或切备用证书并补单对账"
       }
     ]
   }
 }
 </script>
+
+<!-- 节点的详情模板：key 默认等于节点 id；也可用节点 "view": "其他key" 引用 -->
+<template data-dr-triage-view="root">
+  <p class="dr-triage-brief"><strong>排查思路</strong> 先用分时曲线确认异常起点与幅度，再沿「非支付链路排除 → 支付链路下钻 → 收单通道收敛」逐层定位。点击其他节点可查看对应环节的取数、图表与 SQL。</p>
+  <dr-sql>
+  <script type="application/json">
+  {
+    "kicker": "L0 · 现象基线",
+    "title": "支付转化率 10:00 起快速偏离基线",
+    "subtitle": "每 5 分钟一个观测点；09:55 前与基线几乎重合，10:00 起明显走弱。",
+    "revision": "聚合快照 · 合成演示数据",
+    "visualization": {
+      "type": "line", "x": "minute",
+      "series": [
+        { "field": "conversion_rate", "name": "实际转化率", "color": "#2563EB" },
+        { "field": "baseline_rate", "name": "基线", "color": "#94A3B8", "lineDash": [5, 4] }
+      ],
+      "valueFormat": { "style": "percent", "decimals": 1 },
+      "yDomain": [0.45, 0.9], "height": 250
+    },
+    "data": {
+      "dataset": "dws_pay_conversion_minute",
+      "columns": [
+        { "key": "minute", "label": "时段", "format": { "style": "text" } },
+        { "key": "conversion_rate", "label": "实际转化率", "format": { "style": "percent", "decimals": 1 } },
+        { "key": "baseline_rate", "label": "基线转化率", "format": { "style": "percent", "decimals": 1 } }
+      ],
+      "rows": [
+        { "minute": "09:55", "conversion_rate": 0.821, "baseline_rate": 0.821 },
+        { "minute": "10:00", "conversion_rate": 0.706, "baseline_rate": 0.822 },
+        { "minute": "10:30", "conversion_rate": 0.502, "baseline_rate": 0.818 }
+      ]
+    },
+    "sql": {
+      "dialect": "mysql",
+      "label": "源端取数 SQL · dws_pay_conversion_minute",
+      "code": "SELECT minute, conversion_rate, baseline_rate\nFROM dws_pay_conversion_minute\nWHERE dt = '2026-10-16' AND minute BETWEEN '09:55' AND '10:30'\nORDER BY minute;"
+    },
+    "notes": [{ "tone": "info", "label": "口径", "text": "支付转化率 = 支付成功订单数 ÷ 发起支付订单数；以上为合成演示数据。" }]
+  }
+  </script>
+  </dr-sql>
+</template>
+
+<template data-dr-triage-view="tracking">
+  <div class="dr-alert dr-alert-note"><span><strong>核验方式</strong> 核对 Kafka 积压、埋点上报量与订单库支付成功单量，再比较埋点与库表的偏差。这里可以放任意 HTML，不限于组件。</span></div>
+</template>
+
+<template data-dr-triage-view="certificate">
+  <p class="dr-triage-brief"><strong>根因证据</strong> ApplePay 回调断连率在 09:58 证书过期后陡升，窗口均值 64.2%，与转化率跌幅对齐后解释度约 96%。</p>
+</template>
 </dr-triage>
 ```
 
-完整参考树（10 个节点、5 个叶子）见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 或 [examples/src/payment-investigation.html](../examples/src/payment-investigation.html)。
+完整参考配置（10 个节点、10 个独立详情模板，每张模板都含一段排查说明和一张可切换「可视化 / 数据 / SQL」的证据卡）见 [examples/src/payment-investigation.html](../examples/src/payment-investigation.html) 或 [examples/src/component-gallery.html](../examples/src/component-gallery.html)。
 
-## 顶层字段
+## 顶层字段（JSON 配置）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `title` | string | 画布卡片标题，默认「数据排查树」。 |
-| `subtitle` | string | 标题右侧的补充说明，写异常对象与降幅等。 |
-| `caption` | string | 画布底部的小号读图说明/设计要点，可选。 |
-| `selectionHint` | string | 未选中任何节点时底部读出行显示的提示，默认「点击任意节点可选中；状态与剪枝结论来自数据快照，不会因点击而改变。」 |
-| `legend` | boolean | 默认 `true` 显示右上角三项图例：未剪枝(活跃)、已剪枝、根因块。设 `false` 隐藏。 |
-| `selectable` | boolean | 默认 `true`。设 `false` 后点击不选中（`interactive: false` 作为旧别名同样支持）；读屏文字摘要仍在。 |
-| `root` | object | 根节点，必须有 `label` 与 `status: "active"`。 |
+| `title` | string | 卡片标题，默认「数据排查图」。 |
+| `subtitle` | string | 标题右侧的补充说明，可选。 |
+| `caption` | string | 主流程底部的小号读图说明，可选。 |
+| `selectionHint` | string | 未选中任何节点时 `.dr-triage-selection` 读出行显示的提示；选中后会被“已选中：…”替换，取消选择后恢复。 |
+| `legend` | boolean | 默认 `true` 显示右上角图例「命中下钻 / 已剪枝 / 根因锁定」；设 `false` 隐藏图例（节点上仍有文字状态）。 |
+| `selectable` | boolean | 默认 `true`。设 `false` 后节点渲染为不可聚焦的 `div`，点击和控制器 `select()` 都不改变选中；`interactive: false` 作为旧别名同样支持。只读查看通常保持默认 `true`。 |
+| `root` | object | 根节点，必须有 `label/process/conclusion` 且 `status: "active"`。 |
 
 ## 节点字段
 
-节点分三种角色，由位置和有没有子节点决定。
+节点分两种角色：`root` 是现象根；其余节点有非空 `children` 时是**中间层**，没有子节点时是**叶子**。非根节点都可以继续挂 `children`，角色只影响读取方式，不限制可填字段。
 
-### 根节点（`root`）
+| 字段 | 适用 | 说明 |
+| --- | --- | --- |
+| `id` | 全部 | 推荐显式填写，整棵树唯一；省略时运行时补 `triage-node-N`。默认用节点 `id` 匹配详情模板，所以不写 `id` 时要配 `view` 或模板 key 与自动 id 一致。 |
+| `label` | 全部 | 必填，卡片标题。建议带层级与猜测语义，例如 `L1 猜测 2：特定客户端或流量渠道异常`、`L4 根因：…`。自动换行。 |
+| `status` | 全部 | 必填，只能是 `"active"`（命中下钻）、`"pruned"`（已剪枝）、`"root-cause"`（根因锁定）。根节点固定 `"active"`；完整排查图应恰有一个 `root-cause` 叶子。 |
+| `process` | 全部 | 必填，主卡上的简短过程。根节点作为现象描述直接显示在标题下；非根节点自动加 `过程：` 前缀。也会进入读屏文字摘要。长段落请放详情模板。 |
+| `conclusion` | 全部 | 必填。非根节点自动加 `结论：` 前缀显示在主卡上；任意节点被选中时，下方结论条显示的也是这份文本。根节点主卡不重复显示它，只在下方结论条出现。 |
+| `view` | 全部（可选） | 字符串，指定使用哪个详情模板的 key。省略时用节点自己的 `id`。显式写了一个不存在的 `view` 时 `check.mjs` 报错；省略时没有对应模板则运行时显示“未配置详情”的提示与结论。多个节点可共用同一个模板。 |
+| `badge` | 非根 | 可选，覆盖卡片右上角的状态文字。例如活跃节点默认「命中下钻」，可改成 `"聚焦 L4"`。**只改文字，不改颜色或 `status`**。 |
+| `tag` | 根 | 根节点标题前的小标签，默认 `"现象"`；`tag: ""` 会隐藏它。 |
+| `children` | 全部 | 子节点数组，可选；省略或空数组即没有子节点。 |
+| `width` / `summary` / `core` / `verdict` / `delta` / `dag` | — | 均已废弃，不属于当前 `<dr-triage>` 字段。`process`、`conclusion` 与模板详情替代旧字段；`check.mjs` 遇到旧字段或 `dag` 会提示错误。 |
 
-- `label`：深色圆角胶囊里的文字，建议写「L0 · 异常现象」，例如 `L0 · 支付转化率骤降`。
-- `delta`：胶囊右侧的浅红底圆角摘要徽标（红色文字），如 `10:00~10:30 环比 -28.4%`。可选。
-- `status`：固定 `"active"`。
-- `children`：一级分支数组。
+### 状态如何决定样式
 
-### 中间层级（有 `children` 的节点）
+| 行类型 | 触发条件 | 主流程外观 | 右上角默认文字 | 连线颜色 |
+| --- | --- | --- | --- | --- |
+| 现象根 | 根节点 | 白底、浅红描边 `#FCA5A5`、红色左侧粗条；标题前红字「现象」；正文一行灰蓝描述。 | 无 | 由一级子节点各自状态决定 |
+| 命中下钻 | 非根、`status: "active"`，且没有直接挂着 `root-cause` 子节点 | 白底、浅蓝描边 `#93C5FD`、蓝色左侧粗条；标题加粗；正文两行「过程」「结论」，结论蓝色加粗。 | 命中下钻 | 蓝色 `#2563EB` |
+| 聚焦根因 | 非根、`status: "active"`，且直接子节点里有 `status: "root-cause"` | 白底、浅绿描边 `#6EE7B7`、绿色左侧粗条；结构不变，只是变绿强调已聚焦到根因前一层；结论深绿加粗。 | 聚焦根因 | 绿色 `#10B981` |
+| 已剪枝 | `status: "pruned"`（中间层或叶子） | 白底、极浅灰描边 `#E2E8F0`、无左侧粗条、无投影；标题降为 `#475569`、正文 `#64748B`；整体不透明度约 **0.64**，悬停 `.84`，被选中 `.9`，比活跃节点明显更淡。正文是合并的一行 `过程：… → 结论：…`。 | 已剪枝 | 淡灰 `#CBD5E1`（1.5px，0.82 不透明度） |
+| 根因锁定 | 叶子 `status: "root-cause"` | 浅绿底 `#ECFDF5`、绿色描边 `#34D399`、深绿左侧粗条、柔和绿投影；标题深绿加粗；正文是合并的一行过程与结论。 | 已锁定 | 绿色 `#059669` |
 
-中间层级不画大卡片，只占一行：左侧深色标题 + 右侧一个带彩色圆点的轻量胶囊（结论摘要），承担「导航」而不是「证据堆叠」。旧版细长下划线已移除，层级更紧凑清爽。
+补充：
 
-| 字段 | 说明 |
+- `status: "pruned"` 的中间层仍可保留 `children`，它的后代继续以各自数据中的状态展示（通常是同样淡化的已剪枝结论），用于复查排除依据。被剪枝的父层不会因为被点击而展开、收起或恢复。
+- `tone` 由运行时的 `status` 与结构计算；节点的过程/结论文字不会被改动或自动拼接，只有「过程：」「结论：」「 → 」这些前缀装饰由组件统一添加。
+- 选中态只叠加：蓝色外圈（2px 实线 + 浅蓝扩散环）、底部蓝色读行「已选中：标题（状态文字）」、下方详情更新。卡片本身的背景、描边、左侧条、文字、右上角状态都保持不变；已剪枝卡被选中后仍是淡化的「已剪枝」，只是外圈和读行变成选中态。
+
+## 节点详情模板：想放什么就放什么
+
+详情内容写在 `<dr-triage>` 内部、JSON `<script>` 之后的 `<template data-dr-triage-view="KEY">…</template>` 里。模板在页面加载时是惰性的，不渲染、不占位、不进入无障碍树；当对应节点被选中时，运行时把模板内容克隆进下方 `.dr-triage-detail-body[data-dr-triage-view="KEY"]`，浏览器会正常升级并挂载其中的自定义元素。
+
+### 模板规则
+
+| 规则 | 说明 |
 | --- | --- |
-| `label` | 层级名，建议保留 L1/L2/L3 前缀。 |
-| `summary` | 一行结论摘要，例如 `iOS -46.2% · 未剪枝(下钻中)` 或 `504 占比 19.0% · 未剪枝(下钻中)`。内部节点建议填写。 |
-| `status` | `"active"`（仍在追踪）或 `"pruned"`（该方向已排除）。 |
-| `children` | 子节点数组；至少一个。 |
-| `id` | 可选，但推荐显式写且整棵树唯一。不写时运行时会补稳定 id。 |
+| 位置与标识 | `<template>` 必须是 `<dr-triage>` 的直接/后代子节点，并带 `data-dr-triage-view="KEY"`。`KEY` 不能为空，同一张排查图内不能重复。 |
+| 绑定方式 | 节点 `"view": "KEY"` 显式引用；省略 `view` 时使用节点 `id` 作为 `KEY`。多个节点可以写同一个 `view` 共用模板。`check.mjs` 会检查显式 `view` 是否指向存在的模板。 |
+| 内容形式 | 任意普通 HTML：`<div>`、`<p>`、`<ul>`、标题、图片 data URI、内联 SVG 等；以及任意 `dr-*` 自定义元素。常用 `<dr-sql>`（一张卡同时有可视化 / 数据 / SQL 三页签）、`<dr-chart>`、`<dr-table>`、`<dr-kpi>`。这些元素内部照常写 `<script type="application/json">` 配置，格式见对应组件文档。 |
+| 嵌套证据卡 | `<dr-sql>`、`<dr-chart>`、`<dr-table>` 等模板内的组件和页面顶层组件用法一致。每个嵌套组件都会独立生成唯一 id 并挂载图表、表格、排序、复制、SQL 页签。嵌入式组件数量也会计入 `check.mjs` 的组件统计，并由 `compose.mjs` 自动判定要内联的运行时（例如模板里用 G2 `line/column/bar/donut` 就会内联 G2，无需在顶层再放一张卡）。 |
+| 模板切换 | 每次选中另一个节点都会用模板重新克隆一份内容，旧内容被移除、旧图表走 `disconnectedCallback` 销毁；因此新内容的页签回到默认「可视化」，不保留上次在某张卡里切到 SQL 的状态。再次点击已选中的同一节点不会重建。取消选择后内容框恢复操作提示。 |
+| 结论条 | 详情区依次渲染：小标题「排查过程 · 详细证据」+ 节点标题 + 右上角状态文字；`.dr-triage-detail-body` 自定义内容；底部 `.dr-triage-conclusion` 结论条（`结论` 标签 + 节点的 `conclusion`）。结论条配色随状态：活跃蓝、聚焦/根因浅绿、已剪枝与现象根中性灰蓝。结论文字只来自 JSON 的 `conclusion`，不会从模板或图表里自动提取。 |
+| 未配置模板 | 节点被选中仍会更新外圈、读行、标题与结论条，内容区显示“该节点暂未配置详细排查内容”并提示应补的 `data-dr-triage-view` key。 |
+| 编写安全 | 模板是页面作者写的静态可信 HTML；运行时不会执行 JSON 配置里的 SQL。JSON 字符串里的引号与换行请按 JSON 规则转义，不要让 JSON 文本里出现字面量 `</script>`。模板正文里不要出现字面量 `</template>`，否则会提前结束模板。 |
 
-颜色规则：活跃路径为蓝色（浅蓝底 `#EFF6FF` 胶囊 + 蓝点）；**直接挂着 `root-cause` 叶子的那一层**变为绿色（浅绿底 `#ECFDF5` 胶囊 + 绿点，通向根因的连接线同步变绿）；`pruned` 的中间层为灰色（浅灰蓝底 `#F1F5F9` 胶囊 + 灰点），其摘要自动加 `↳` 前缀（已自带则不重复）。被剪枝的中间层仍可保留已下钻过的子节点，子节点以淡化样式继续展示，方便复查排除依据。
+### 可用的排版辅助类
 
-### 叶子节点（没有 `children`，或 `children: []`）
+- `.dr-triage-brief`：推荐的排查说明条，浅灰蓝底、左侧蓝线、圆角；内部可用 `<strong>` 写小标题、`<code>` 写字段名。示例：`<p class="dr-triage-brief"><strong>排查思路</strong> 先核对……</p>`。
+- `.dr-triage-detail-body[data-dr-triage-view]` 会给**顶层相邻块**之间自动加 12px 间距，所以模板里直接并列 `<p>`、`<dr-sql>`、`<dr-table>` 即可，不需要手写间距。
+- 需要并排布局时可在模板内使用主题已有的 `.dr-grid-2`、`.dr-cols-2` 等容器类；嵌套证据卡保留自己的白底、圆角、描边、三页签与备注区，组件会移除它的外投影以免和详情面板重复。
+- 模板内的表格、图表、代码块在窄屏沿用各组件自己的响应式行为（宽表/代码块横向滚动）；不要在模板里写固定大宽度，以免出现页面级横向滚动。
 
-叶子是视觉重点，会落成一张有圆角、边框和状态胶囊的卡片，固定三行：
+### 一个模板能放多少内容？
 
-1. **标题**：`label`，如 `上游埋点采集延迟`、`三方收单证书过期（09:58 失效）`。
-2. **核心数据**：`core`，运行时自动加 `核心数据：` 前缀。写能直接支持判断的数字与基线，例如 `事件上报量 12.4w（基线 12.5w，波动 -0.8%）`。剪枝叶子与根因叶子都必填。
-3. **剪枝/核验结论**：`verdict`，运行时按状态自动加前缀：
-   - `status: "pruned"` → `剪枝结论：<verdict>`，例如 `采集链路正常`、`各版本普跌，排除单版本缺陷`。
-   - `status: "root-cause"` → `剪枝状态：<verdict>`，例如 `未剪枝（保留主因） · 建议：立即续签/切备用证书`。
-   - 原本就是 `status: "active"` 的活跃叶子 → `核验状态：<verdict>`。
+没有硬性上限，但建议一个节点聚焦一条证据链：通常是一段排查说明 + 一张 `<dr-sql>`（或用 `<dr-table>` / `<dr-chart>` 补充），必要时再加一张小卡。完整报告示例的 10 个模板各放一张证据卡，覆盖折线、分组柱形、分组条形、环形图四种可视化，每条都带数据明细、可复制 SQL 和读数备注。数据、透视、排行、口径、质量、指标卡等配置见 [data-components.md](data-components.md)、[charts-tables.md](charts-tables.md)、[extended-charts.md](extended-charts.md)。
 
-| 字段 | 说明 |
-| --- | --- |
-| `label` | 必填，叶子名称/假设名称。 |
-| `status` | 必填，只能是 `"active"` 未剪枝活跃、`"pruned"` 已剪枝、`"root-cause"` 根因块。一棵完整的排查树应恰好有一个 `root-cause` 叶子，其余叶子为 `pruned`（或被排除方向）或 `active`（未决方向）。 |
-| `core` | 叶子必填，核心数据。 |
-| `verdict` | 叶子必填，剪枝结论或根因结论/建议。 |
-| `width` | 可选，叶子卡片宽度（px），不小于 240。不写时按标题、胶囊、核心数据和结论的实测宽度自动取最大值，下限 280；点击选中不会改变宽度。 |
-| `id` | 可选但推荐，整棵树唯一。 |
-| `children` | 叶子不要提供非空 `children`；要分组请用中间层级。 |
-
-## 视觉规范（与参考 SVG 对齐）
-
-| 状态 | 形状与颜色 |
-| --- | --- |
-| 根节点 | 深墨色 `#0F172A` 圆角胶囊（8px 圆角 + 轻投影）、白字；右侧降幅/摘要为浅红底 `#FEF2F2`、`#FECACA` 描边的圆角徽标，红字 `#DC2626`。 |
-| 活跃中间层 | 深色 `#0F172A` 加粗标题；右侧蓝色状态胶囊（浅蓝底 `#EFF6FF`、蓝点 `#3B82F6`、深蓝文字 `#1D4ED8`）；通向子节点的干线为蓝色 `#3B82F6`，圆角 7px 弯头接到子节点左侧。 |
-| 根因路径的最后一层 | 绿色状态胶囊（浅绿底 `#ECFDF5`、绿点 `#10B981`、深绿文字 `#047857`），绿色干线 `#059669`；根因块用浅绿底 `#ECFDF5`、`#10B981` 1.6px 描边、柔和绿色投影、10px 圆角，标题深绿加粗。 |
-| 剪枝叶子 | 白底 `#FFFFFF`、`#E2E8F0` 描边、整体淡化（约 0.94 不透明度）；灰色标题/数据/结论，右侧灰底「已剪枝」软胶囊（6px 圆角，高 19px）。 |
-| 活跃叶子 | 浅蓝底 `#EFF6FF`、`#60A5FA` 描边，蓝色三行文字，右侧蓝底「未剪枝」胶囊。 |
-| 选中态（叠加） | 任意节点被选中时只叠加蓝色选中框（`#2563EB` 1.8px 描边）与很浅的蓝色底：叶子卡片外描边向外扩 4px，中间层标题+胶囊整行加圆角外框，根节点整行（胶囊+降幅徽标）外加圆角框。**状态色、胶囊文字、三行文案一概不变**；原剪枝叶子被选中后仍是淡化白卡 + 「已剪枝」。 |
-
-- 叶子卡片标题 13px、核心数据 11.5px、剪枝结论 11px（根因块略大：13.2 / 11.5 / 11.2px）。中文字体走系统无衬线字体栈。卡片圆角 9px（根因块 10px）。
-- 状态胶囊宽 48px（根因块 52px），高 19px，固定在卡片右上角；中间层结论胶囊高度 21px、6.5px 圆角，宽度按摘要文字实测。
-- 紧凑间距：顶部留白 12px，行与行间隔 9px；叶子卡高 62px（根因块 72px），中间层高 26px，根节点高 26px；缩进偏移也从旧版 28/34px 收到统一 22px。画布高度按整棵可见树计算并随行数自适应，选中只重绘不改布局。
-- 连线由 G6 自定义节点在 Canvas 内用路径绘制：每个节点负责自己的入弯头，有子节点的中间层/根节点负责向下画主干。根级干线保持蓝色，被剪枝的分支在弯头处变灰。
-- 页面布局：`.dr-triage-layout` 左侧为画布区（`min-width:720px`，浅点阵底纹 `#F8FAFC`；整棵树默认高度约 559px），右侧 242px 为节点详情栏。视口 ≤1080px 时详情栏移到画布下方；≤680px 时画布区横向滚动，不压缩文字和连线。
-
-## 交互：只有“选中”这一个动作
+## 交互：只有“选中”这一个状态
 
 | 动作 | 结果 | 不做什么 |
 | --- | --- | --- |
-| 点击任意节点（根、中间层、剪枝叶子、活跃叶子、根因块） | 单选该节点：画布出现蓝色选中框/底色；底部 `.dr-triage-selection` 更新为「已选中：节点标题（状态）」；读屏 `aria-live` 播报；向宿主派发 `dr-triage-select`。 | 不收起/展开子节点、不增删行、不改 `status`、不改 `core/verdict`、不改宽度或连线颜色。 |
-| 点击已选中的节点 | 保持选中，不产生状态变化。 | — |
-| 点击画布空白处 | 取消选择；底部读出行恢复未选中提示；派发 `id: null` 的取消事件。 | 不影响任何节点状态。 |
+| 点击 / 键盘激活任意节点（现象根、活跃中间层、聚焦层、剪枝节点、根因） | 单选该节点：仅该节点出现蓝色外圈；底部 `.dr-triage-selection` 更新为「已选中：节点标题（状态文字）」；`aria-live` 播报；下方内容框换成该节点模板渲染的详细证据与 `conclusion` 结论条；向宿主派发 `dr-triage-select`。 | 不收起/展开子节点、不增删行、不改 `status` / `process` / `conclusion` / 节点文案、不改任何卡片尺寸或连线颜色。 |
+| 再次点击已选中的节点 | 保持选中与当前内容（包括嵌套证据卡里已切换的页签）；不产生新事件。 | — |
+| 点击主流程空白处（不是任何节点） | 取消选择：清除蓝色外圈；底部读行恢复未选中提示；下方移除模板内容、恢复操作提示；派发 `id: null` 的取消事件。 | 不影响任何节点状态或主流程布局。 |
+| 按 `Esc` | 当组件内有选中项时取消选择，效果同空白点击。 | 在嵌套输入控件里按 Esc 也会冒泡到选择器并取消当前选择；需要保留 SQL 文本选区时请用复制按钮或鼠标选区。 |
+| 键盘 `Tab` 聚焦节点、`Enter` / 空格 | 原生 `<button>` 行为，效果与点击相同。`ArrowDown` / `ArrowUp` / `Home` / `End` 在同一组件节点间移动焦点，不改变选中，直到按激活键。 | 焦点移动不是选择，也不会改状态。 |
+| 操作详情里的页签 / 排序 / 复制 / 导出 | 这些是嵌套 `<dr-sql>`、`<dr-table>` 等组件自己的标准交互，只在当前内容框内生效。 | 不改变选中节点或主流程状态。 |
 
 ### 宿主联动
 
 ```js
 document.querySelector('#ev-triage').addEventListener('dr-triage-select', (event) => {
-  // { id, label, status, tone, kind, node }；取消选择时 id === null
+  // 选中：{ id, label, status, tone, kind, node }；取消：{ id: null, previousId }
+  // status 仍是原始 active | pruned | root-cause；tone 是派生视觉：root | active | lead | pruned | rootcause
   console.log(event.detail);
 });
 ```
 
-控制器（调试/测试用）：`element.querySelector('.dr-triage').__drTriage` 暴露 `rows`、`state`（`{ selectedId }`）、`select(id)`、`clearSelection()`、`destroy()`。没有 `toggle`、`collapse` 或 `restore` 方法。
+调试/测试控制器：`document.querySelector('.dr-triage').__drTriage` 暴露 `rows`（前序节点行，含 `id/node/kind/depth/tone/label/children` 等）、`state`（`{ selectedId }`）、`select(id)`、`clearSelection()`、`destroy()`。**没有** `toggle`、`collapse`、`restore`、`mutate` 或旧版 `graph` 属性。可观察 DOM：当前内容框 `.dr-triage-detail-body[data-dr-triage-view]` 的 `data-dr-triage-view` 值等于所用模板 key；结论条 `.dr-triage-conclusion[data-dr-triage-conclusion]` 的值等于节点 `tone`。
 
 ## 可访问性
 
-- 画布由 G6 创建多层 `<canvas>`，这些绘制层会被设置为 `tabindex="-1"` 与 `aria-hidden="true"`，不进入键盘 Tab 顺序。
-- 外层画布容器 `role="img"` + 描述性 `aria-label`；其后是随选择更新的读屏文字版排查摘要 `<pre class="dr-sr-only">`（选中项带【当前选中】标记），以及可见的选中读出行和 `aria-live="polite"` 播报。
-- 右侧节点详情栏 `aside.dr-triage-inspector`：未选中时显示节点总数 / 已剪枝 / 根因块统计与说明；选中任意节点后展示标题、状态徽标、核心数据/结论摘要/节点层级，并注明“仅查看，不会修改状态”。详情栏本身不带 `aria-live`，避免与隐藏播报重复。
-- **键盘可用**：详情栏底部提供「键盘选择节点」原生 `<select>`（列出全部节点），用 Tab 聚焦、方向键或首字母选择即可移动单选高亮，效果与鼠标点击完全一致；选中后按 Esc 可取消选择。画布内不支持方向键移动选中框（Canvas 节点不是独立 DOM 控件），键盘操作走这个选择器。
-- `selectable:false`（或旧别名 `interactive:false`）时不显示键盘选择器，鼠标点击也不改变选中。
+- 每个流程节点是真实的原生 `<button type="button">`，`aria-pressed` 表示当前是否选中；整组节点包在带 `aria-label` 的 `role="group"` 中。选中/取消后焦点留在原节点，键盘用户不会被弹走。
+- 视觉选中同时有蓝色外圈 + 底部文字读行 + 下方内容切换 + `aria-pressed`，不只靠颜色。焦点有清晰的 `:focus-visible` 蓝色描边。
+- 组件维护两类隐藏文本：`<pre class="dr-sr-only">` 的整张排查图文字版（含各节点过程与结论；当前选中项带【当前选中】标记，若已加载模板则附节点结论），以及 `role="status" aria-live="polite"`，在选择/取消时播报「已选中：…」或「已取消选择」。模板内容未选中时是惰性的，不进入无障碍树；选中后作为普通详情内容可被读屏器浏览。
+- 下方区块 `section.dr-triage-detail[aria-label="所选节点的详细排查过程与结论"]`；嵌套 `<dr-sql>`/`<dr-table>` 保留自己的页签键盘方向键、表头排序、导出按钮状态播报、SQL 复制按钮等可访问性实现。
+- `selectable:false`（或 `interactive:false`）时节点不是按钮、没有 `aria-pressed`，不可点击或键盘聚焦选中；文字摘要仍会生成。一般只读展示也应保持默认 `selectable:true`，因为“选中看详情”本身就是只读行为。
+
+## 响应式与打印
+
+- **桌面 / 平板**：详情区块位于主流程下方，占整张组件宽度；操作提示居中并列出「SQL 证据卡 / 数据明细 / 图表 / 自定义 HTML」四个可放入内容的小标签。选中后标题行左对齐，状态徽标在右侧；模板内容与结论条撑满可用宽度。
+- **≤680px**：卡片内边距与字号略收紧，每层缩进从 50px 收到 22px，文字继续自动换行，主流程不需要横向滚动；底部读行、结论条、说明条随宽度换行。详情里的证据卡、图表、宽表遵循各自组件的移动端规则，只在自身容器内滚动，页面本身无横向溢出。
+- **打印**：组件与节点卡阴影移除；单张节点卡避免被拆页；详情头部、结论条和模板顶层块尽量整块保留。当前只有被选中节点的详情会被克隆进 DOM，所以打印前先点选要带上的节点。
 
 ## 常见错误
 
-- 把树的逻辑层级只写在 `label` 里、却忘了嵌套 `children`：有没有 `children` 决定它被画成中间层还是叶子。
-- 给了多个 `root-cause` 或一个都没有：`check.mjs` 会报错；运行时仍能画，但破坏「唯一主因」的读法。
-- 期待点击已剪枝叶子会“恢复核验”或隐藏分支：这不是可交互故事板，而是只读数据快照；状态变化必须来自重新提供数据，而不是点击。
-- 把长段落写进 `summary`：会撑宽中间层；解释放 `caption`、正文或证据卡备注。
-- 用颜色代替文字表达状态：剪枝/根因状态必须通过 `status` 声明，组件同时提供胶囊文字和图例。
+- 只写了旧版 `summary/core/verdict`：`check.mjs` 会要求 `process` 与 `conclusion`。每个节点都要有主卡用的过程与结论。
+- 想展示 SQL、数据或图表却只改了节点的 `process`/`conclusion`：详情内容来自 `<template data-dr-triage-view="节点id">`，不是从 JSON 文本自动生成，也不是旧版的 `dag` 字段。
+- 模板 key 拼错或重复：显式 `view` 指向不存在的模板会报错；`data-dr-triage-view` 重复、为空或模板内容为空也会被静态检查指出。
+- 在 `<template>` 内直接写自由文本但没有包标签：可以写，但用 `<p>`、`<div>` 或 `.dr-triage-brief` 等块级元素包起来才能获得顶层 12px 间距和正常排版。
+- 把长段落写进主卡 `process`/`conclusion`：会撑宽或撑高卡片；详细论证放模板里。`conclusion` 可以简洁，结论条会自动换行。
+- 期待点击已剪枝节点会“恢复核验”或隐藏其他分支：组件是只读数据快照 + 查看详情，不是状态编辑故事板。需要改结论或换详情内容，应修改 JSON / 模板后重新合成页面。
+- 依赖旧的 `window.G6`、`assets/vendor/g6.min.js` 或 `__drTriage.graph`：新版排查图是内置 DOM/SVG，离线产物不内联 G6，也没有 graph 实例。

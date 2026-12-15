@@ -25,7 +25,7 @@
     "playwright-core": "^1.66.0",
     "typescript": "^5.9.3"
   },
-  "description": "drender-skill: a standalone agent skill for reviewable, presentable data reports built from HTML components with offline AntV G2/G6 runtimes.",
+  "description": "drender-skill: a standalone agent skill for reviewable, presentable data reports built from HTML components with an offline runtime, AntV G2 charts and DOM/SVG investigation flows.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -45,7 +45,6 @@
     "data-investigation",
     "antv",
     "g2",
-    "g6",
     "offline",
     "drender"
   ]

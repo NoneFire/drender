@@ -4,13 +4,13 @@
  *   <dr-sql>     证据卡：可视化 / 数据 / SQL 三视图 + 底部可选备注
  *   <dr-chart>   独立 AntV G2 图表卡
  *   <dr-table>   可排序数据表卡
- *   <dr-triage>  数据排查树（AntV G6 canvas）
+ *   <dr-triage>  数据排查图（缩进推理流 + 可自定义的节点详情模板）
  *
  * 每个元素内部放一段 <script type="application/json"> 配置；运行时负责水合。
  */
 import { escapeHtml, formatValue } from './format.js';
 import { highlightSql } from './sql-highlight.js';
-import { refreshCharts, renderChart } from './charts.js';
+import { disposeChart, refreshCharts, renderChart } from './charts.js';
 import { mountTable } from './table.js';
 import { mountTriage } from './triage.js';
 import { DrCodeElement, DrFindingsElement, DrKpiElement, DrMetricElement, DrPivotElement, DrProvenanceElement, DrQualityElement, DrRankingElement } from './components-extra.js';
@@ -227,7 +227,7 @@ class DrSqlElement extends HTMLElement {
   }
 
   disconnectedCallback() {
-    try { this.__drRoot?.querySelector('[data-dr-chart-canvas]')?.__drChart?.destroy?.(); } catch { /* ignore */ }
+    try { disposeChart(this.__drRoot?.querySelector('[data-dr-chart-canvas]')); } catch { /* ignore */ }
   }
 }
 
@@ -257,7 +257,7 @@ class DrChartElement extends HTMLElement {
   }
 
   disconnectedCallback() {
-    try { this.querySelector('[data-dr-chart-host]')?.__drChart?.destroy?.(); } catch { /* ignore */ }
+    try { disposeChart(this.querySelector('[data-dr-chart-host]')); } catch { /* ignore */ }
   }
 }
 
@@ -343,39 +343,16 @@ class DrTriageElement extends HTMLElement {
     this.__drMounted = true;
     const { spec, error } = readSpec(this);
     if (error) return componentError(this, error);
-    const title = String(spec.title || '数据排查树');
-    const subtitle = spec.subtitle ? String(spec.subtitle) : '';
-    const legend = spec.legend === false ? '' : `<ul class="dr-triage-legend" aria-label="图例">
-      <li><span class="dr-legend-dot dr-legend-active"></span>未剪枝(活跃)</li>
-      <li><span class="dr-legend-dot dr-legend-pruned"></span>已剪枝</li>
-      <li><span class="dr-legend-dot dr-legend-root"></span>根因块</li>
-    </ul>`;
-    this.innerHTML = `<section class="dr-triage" aria-labelledby="dr-triage-title-${++uidCounter}">
-      <header class="dr-triage-head">
-        <div class="dr-triage-heading">
-          <h3 class="dr-triage-title" id="dr-triage-title-${uidCounter}">${escapeHtml(title)}</h3>
-          ${subtitle ? `<p class="dr-triage-sub">${escapeHtml(subtitle)}</p>` : ''}
-        </div>
-        ${legend}
-      </header>
-      <div class="dr-triage-layout">
-        <div class="dr-triage-main">
-          <div class="dr-triage-scroll">
-            <div class="dr-triage-canvas" role="img" aria-label="${escapeHtml(title)}。${escapeHtml(subtitle || '树形排查画布，详情见右侧节点详情与下方文字版摘要')}"></div>
-          </div>
-          <div class="dr-triage-foot">
-            <p class="dr-triage-selection" data-dr-triage-selection>${escapeHtml(spec.selectionHint || '点击任意节点可选中；状态与剪枝结论来自数据快照，不会因点击而改变。')}</p>
-            ${spec.caption ? `<p class="dr-triage-caption">${escapeHtml(spec.caption)}</p>` : ''}
-          </div>
-          <div class="dr-triage-kbd" data-dr-triage-kbd hidden></div>
-        </div>
-        <aside class="dr-triage-inspector" data-dr-triage-inspector aria-label="选中节点详情"></aside>
-      </div>
-      <pre class="dr-sr-only" data-dr-triage-summary></pre>
-      <div class="dr-sr-only" role="status" aria-live="polite" data-dr-triage-live></div>
-    </section>`;
+    // 详情模板是惰性的：先保存模板内容，再渲染组件外壳。选中节点时克隆模板，
+    // 让其中的 <dr-sql>/<dr-chart>/<dr-table> 等真实挂载到详情内容框。
+    const templates = new Map();
+    for (const template of this.querySelectorAll('template[data-dr-triage-view]')) {
+      const key = template.getAttribute('data-dr-triage-view');
+      if (key && !templates.has(key)) templates.set(key, template.content.cloneNode(true));
+    }
+    this.innerHTML = '<section class="dr-triage"></section>';
     this.__drRoot = this.querySelector('.dr-triage');
-    mountTriage(this.__drRoot, spec);
+    mountTriage(this.__drRoot, spec, { templates });
   }
 
   disconnectedCallback() {

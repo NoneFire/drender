@@ -6,7 +6,7 @@
  *
  * The source is ordinary HTML with two optional placeholder comments:
  *   <!-- drender:styles -->   inline assets/drender.css
- *   <!-- drender:runtime -->  inline AntV G2/G6 (only if the page uses them) + drender.js
+ *   <!-- drender:runtime -->  inline needed vendor runtimes (AntV G2, ECharts, Mermaid, Infographic, T8) + drender.js
  *
  * No npm install is needed at compose time; everything is shipped inside the skill.
  */
@@ -82,7 +82,6 @@ async function main() {
   // Look at real markup only: HTML comments (including the placeholders and commented snippets) must not pull in runtimes.
   const markupOnly = source.replace(/<!--[\s\S]*?-->/g, '');
   const usesSqlEl = /<dr-(?:sql|chart)[\s>]/i.test(markupOnly);
-  const usesTriage = /<dr-triage[\s>]/i.test(markupOnly);
   const usesMermaid = /<dr-mermaid[\s>]/i.test(markupOnly);
   const usesInfographic = /<dr-infographic[\s>]/i.test(markupOnly);
   const usesT8 = /<dr-t8[\s>]/i.test(markupOnly);
@@ -104,7 +103,6 @@ async function main() {
     if (usesRuntime) {
       const libraries = [
         usesG2 ? 'AntV G2 5.4.8 (MIT)' : null,
-        usesTriage ? 'AntV G6 5.1.1 (MIT)' : null,
         usesECharts ? 'Apache ECharts 6.1.0 (Apache-2.0)' : null,
         usesMermaid ? 'Mermaid 12.2.0 (MIT)' : null,
         usesInfographic ? 'AntV Infographic 0.2.20 (MIT)' : null,
@@ -113,7 +111,7 @@ async function main() {
       ].filter(Boolean).join(', ');
       parts.push(`<!-- drender-skill runtime: ${libraries}. Content is inlined for offline use. -->`);
       const vendorScripts = [
-        [usesG2, 'g2.min.js'], [usesTriage, 'g6.min.js'], [usesECharts, 'echarts.min.js'],
+        [usesG2, 'g2.min.js'], [usesECharts, 'echarts.min.js'],
         [usesInfographic, 'infographic.min.js'], [usesT8, 't8.min.js'], [usesMermaid, 'mermaid.min.js'],
       ];
       for (const [needed, file] of vendorScripts) {
@@ -144,7 +142,7 @@ async function main() {
   console.log(`Composed ${basename(inputPath)} -> ${outputPath}`);
   const runtimeLabel = !usesRuntime
     ? '无需 JavaScript（纯 HTML/CSS 组件）'
-    : [usesG2 ? 'AntV G2' : null, usesTriage ? 'AntV G6' : null, usesECharts ? 'ECharts' : null, usesMermaid ? 'Mermaid' : null, usesInfographic ? 'AntV Infographic' : null, usesT8 ? 'AntV T8' : null, 'drender UI'].filter(Boolean).join(', ');
+    : [usesG2 ? 'AntV G2' : null, usesECharts ? 'ECharts' : null, usesMermaid ? 'Mermaid' : null, usesInfographic ? 'AntV Infographic' : null, usesT8 ? 'AntV T8' : null, 'drender UI'].filter(Boolean).join(', ');
   console.log(`  runtime: ${runtimeLabel}`);
   console.log(`  size: ${(info.size / 1024).toFixed(1)} KB${externalDependencies.length ? ` · ${externalDependencies.length} external reference(s)` : ' · self-contained'}`);
 }

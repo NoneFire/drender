@@ -13,7 +13,7 @@
       <p class="dr-finding-text">一句话解释发生了什么、影响多大、建议做什么。</p>
       <div class="dr-finding-evidence">
         <span class="dr-evidence-label">证据</span>
-        <a class="dr-evidence-link" href="#ev-triage">排查树 · 根因块</a>
+        <a class="dr-evidence-link" href="#ev-triage">排查图 · 根因锁定</a>
         <a class="dr-evidence-link" href="#ev-conversion">分时转化率</a>
       </div>
     </div>
@@ -122,7 +122,7 @@
 ```html
 <footer class="dr-footer-rule">
   <p><strong>数据说明</strong> 数据来源、口径限制与是否合成演示。</p>
-  <p>离线单文件 · 图表由 AntV G2 渲染，排查树由 AntV G6 画布渲染。</p>
+  <p>离线单文件 · 图表由 AntV G2 渲染，排查图由内置 DOM / SVG 运行时绘制。</p>
 </footer>
 ```
 

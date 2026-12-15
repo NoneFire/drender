@@ -88,7 +88,7 @@
       "severity": "risk", "title": "证书过期是主因", "metricRef": "conversion_rate",
       "detail": "根因解释度 96%，断连率升至 64.2%。",
       "action": "立即续签或切换备用证书", "owner": "支付平台组",
-      "evidence": [{ "id": "ev-triage", "label": "排查树 · 根因块" }, { "id": "ev-conversion", "label": "分时证据" }]
+      "evidence": [{ "id": "ev-triage", "label": "排查图 · 根因锁定" }, { "id": "ev-conversion", "label": "分时证据" }]
     },
     { "severity": "opportunity", "title": "华东仍是增长引擎", "detail": "10 月营收 {{revenue_total}}，华东占比 {{share_east}}。", "evidence": ["gallery-ranking"] },
     { "severity": "positive", "title": "口径已对齐" },

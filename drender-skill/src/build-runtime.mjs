@@ -6,7 +6,6 @@
  * Outputs:
  *   assets/drender.js          UI + charts + tables + triage (IIFE, readable)
  *   assets/vendor/g2.min.js    AntV G2 5.4.8 (MIT), copied from node_modules
- *   assets/vendor/g6.min.js    AntV G6 5.1.1 (MIT), copied from node_modules
  */
 import { build } from 'esbuild';
 import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
@@ -34,7 +33,6 @@ await build({
 
 const vendors = [
   ['node_modules/@antv/g2/dist/g2.min.js', 'g2.min.js'],
-  ['node_modules/@antv/g6/dist/g6.min.js', 'g6.min.js'],
   ['packages/renderer-core/node_modules/echarts/dist/echarts.min.js', 'echarts.min.js'],
   ['packages/renderer-core/node_modules/mermaid/dist/mermaid.min.js', 'mermaid.min.js'],
   ['packages/renderer-core/node_modules/@antv/infographic/dist/infographic.min.js', 'infographic.min.js'],
@@ -50,7 +48,6 @@ await writeFile(resolve(skillRoot, 'assets/vendor/LICENSES.md'), [
   'These files are unmodified official builds copied from the npm packages below so generated reports open offline.',
   '',
   '- `g2.min.js` — AntV G2 5.4.8, MIT License, https://github.com/antvis/G2',
-  '- `g6.min.js` — AntV G6 5.1.1, MIT License, https://github.com/antvis/G6',
   '- `echarts.min.js` — Apache ECharts 6.1.0, Apache-2.0 License, https://github.com/apache/echarts',
   '- `mermaid.min.js` — Mermaid 12.2.0, MIT License, https://github.com/mermaid-js/mermaid',
   '- `infographic.min.js` — AntV Infographic 0.2.20, MIT License, https://github.com/antvis/Infographic',

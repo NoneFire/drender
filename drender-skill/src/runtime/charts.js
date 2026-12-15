@@ -3,7 +3,7 @@
  * The page never calls G2 directly; it hydrates [data-dr-chart] / visualization specs.
  */
 import { formatValue } from './format.js';
-import { ECHARTS_KINDS, refreshECharts, renderECharts } from './echarts-charts.js';
+import { ECHARTS_KINDS, disposeECharts, refreshECharts, renderECharts } from './echarts-charts.js';
 
 const PALETTE = ['#2563EB', '#94A3B8', '#059669', '#D97706', '#7C3AED', '#DC2626', '#0891B2', '#DB2777'];
 const INK = '#111827';
@@ -245,6 +245,19 @@ export function renderChart(element, viz, rows) {
     return undefined;
   }
   return element.__drChart;
+}
+
+/** Dispose whichever engine owns this canvas (used when a detail template is swapped out). */
+export function disposeChart(element) {
+  if (!element || !element.__drChart) return;
+  if (element.dataset.engine === 'echarts') {
+    disposeECharts(element);
+    return;
+  }
+  const chart = element.__drChart;
+  try { if (typeof chart.destroy === 'function') chart.destroy(); } catch { /* already disposed */ }
+  charts.delete(chart);
+  try { delete element.__drChart; } catch { element.__drChart = undefined; }
 }
 
 let resizeTimer = 0;
