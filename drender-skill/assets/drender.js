@@ -1069,13 +1069,14 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
 
   // drender-skill/src/runtime/triage.js
   var TONE = {
-    root: { badge: "" },
-    active: { badge: "命中下钻" },
-    lead: { badge: "聚焦根因" },
-    pruned: { badge: "已剪枝" },
-    rootcause: { badge: "已锁定" }
+    root: { badge: "", rail: "#2563EB" },
+    active: { badge: "命中下钻", rail: "#2563EB" },
+    lead: { badge: "聚焦根因", rail: "#10B981" },
+    pruned: { badge: "已剪枝", rail: "#CBD5E1" },
+    rootcause: { badge: "已锁定", rail: "#059669" }
   };
   var instanceCounter = 0;
+  var fmt2 = (value) => String(Number(Number(value).toFixed(2)));
   function normalizeTree(spec) {
     let counter = 0;
     const visit = (raw) => {
@@ -1155,6 +1156,8 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
     const byId = new Map(rows.map((row) => [row.id, row]));
     let selectedId = null;
     let destroyed = false;
+    let resizeObserver;
+    let railFrame = 0;
     const listeners = new AbortController();
     const title = String(spec.title || "数据排查图");
     const subtitle = spec.subtitle ? String(spec.subtitle) : "";
@@ -1212,6 +1215,7 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
     <div class="dr-triage-main">
       <div class="dr-triage-flow-wrap">
         <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
+          <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
           <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
         </div>
       </div>
@@ -1224,11 +1228,64 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
     <pre class="dr-sr-only" data-dr-triage-summary></pre>
     <div class="dr-sr-only" role="status" aria-live="polite" data-dr-triage-live></div>`;
     const flowCanvas = root.querySelector("[data-dr-flow-canvas]");
+    const linesSvg = root.querySelector(".dr-flow-lines");
     const selectionNode = root.querySelector("[data-dr-triage-selection]");
     const detailNode = root.querySelector("[data-dr-triage-detail]");
     const summaryNode = root.querySelector("[data-dr-triage-summary]");
     const liveNode = root.querySelector("[data-dr-triage-live]");
     const buttons = Array.from(root.querySelectorAll("[data-dr-node-id]"));
+    const buttonById = new Map(buttons.map((button) => [button.dataset.drNodeId, button]));
+    const branches = new Map(Array.from(root.querySelectorAll("[data-dr-branch]")).map((branch) => [branch.dataset.drBranch, branch]));
+    const drawRails = () => {
+      if (destroyed || !flowCanvas || !linesSvg || !flowCanvas.isConnected) return;
+      const canvasRect = flowCanvas.getBoundingClientRect();
+      if (!canvasRect.width) return;
+      const paths = [];
+      for (const row of rows) {
+        if (!row.children.length) continue;
+        const button = buttonById.get(row.id);
+        if (!button) continue;
+        const pRect = button.getBoundingClientRect();
+        let previousElbow = pRect.bottom;
+        for (const child of row.children) {
+          const childButton = buttonById.get(child.id);
+          if (!childButton) continue;
+          const cRect = childButton.getBoundingClientRect();
+          const step = cRect.left - pRect.left;
+          const spineOffset = Math.max(6, Math.min(20, step * 0.4));
+          const spineX = pRect.left - canvasRect.left + spineOffset;
+          const elbowGlobal = cRect.top + Math.min(30, cRect.height * 0.5);
+          const startY = previousElbow - canvasRect.top;
+          const endY = elbowGlobal - canvasRect.top;
+          const childLeft = cRect.left - canvasRect.left;
+          const bend = Math.min(8, Math.max(3, (childLeft - spineX) * 0.36));
+          const tone = TONE[child.tone] || TONE.active;
+          if (endY > startY + 0.5) {
+            const d = `M ${fmt2(spineX)} ${fmt2(startY)} L ${fmt2(spineX)} ${fmt2(endY - bend)} Q ${fmt2(spineX)} ${fmt2(endY)} ${fmt2(spineX + bend)} ${fmt2(endY)} L ${fmt2(childLeft)} ${fmt2(endY)}`;
+            paths.push(`<path d="${d}" fill="none" stroke="${tone.rail}" stroke-width="${child.tone === "pruned" ? 1.5 : 2}" stroke-linecap="round" stroke-linejoin="round" opacity="${child.tone === "pruned" ? 0.82 : 1}"/>`);
+          } else {
+            paths.push(`<path d="M ${fmt2(spineX)} ${fmt2(endY)} L ${fmt2(childLeft)} ${fmt2(endY)}" fill="none" stroke="${tone.rail}" stroke-width="${child.tone === "pruned" ? 1.5 : 1.8}" stroke-linecap="round" opacity="${child.tone === "pruned" ? 0.82 : 0.9}"/>`);
+          }
+          previousElbow = elbowGlobal;
+        }
+      }
+      const w = flowCanvas.offsetWidth;
+      const h = flowCanvas.offsetHeight;
+      linesSvg.setAttribute("width", w);
+      linesSvg.setAttribute("height", h);
+      linesSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      linesSvg.innerHTML = paths.join("");
+    };
+    const scheduleRails = () => {
+      if (destroyed || railFrame) return;
+      railFrame = requestAnimationFrame(() => {
+        railFrame = 0;
+        try {
+          drawRails();
+        } catch {
+        }
+      });
+    };
     const emptyDetailMarkup = () => `<div class="dr-triage-detail-empty">
       <div class="dr-triage-detail-mark" aria-hidden="true">
         <svg viewBox="0 0 180 54" width="180" height="54" fill="none">
@@ -1329,6 +1386,7 @@ ${lines.join("\n")}${extra}`;
       selectedId = key;
       if (liveNode) liveNode.textContent = `已选中：${row.label}（${statusLabel(row)}）`;
       syncSelection();
+      scheduleRails();
       root.dispatchEvent(new CustomEvent("dr-triage-select", {
         bubbles: true,
         detail: { id: row.id, label: row.label, status: row.node.status, tone: row.tone, kind: row.kind, node: row.node }
@@ -1340,6 +1398,7 @@ ${lines.join("\n")}${extra}`;
       selectedId = null;
       if (liveNode) liveNode.textContent = "已取消选择";
       syncSelection();
+      scheduleRails();
       root.dispatchEvent(new CustomEvent("dr-triage-select", {
         bubbles: true,
         detail: { id: null, previousId: previous }
@@ -1377,6 +1436,11 @@ ${lines.join("\n")}${extra}`;
         clearSelection();
       }
     }, { signal: listeners.signal });
+    window.addEventListener("resize", scheduleRails, { passive: true, signal: listeners.signal });
+    if (typeof ResizeObserver !== "undefined" && flowCanvas) {
+      resizeObserver = new ResizeObserver(scheduleRails);
+      resizeObserver.observe(flowCanvas);
+    }
     const controller = {
       get rows() {
         return rows;
@@ -1390,10 +1454,25 @@ ${lines.join("\n")}${extra}`;
         if (destroyed) return;
         destroyed = true;
         listeners.abort();
+        try {
+          resizeObserver?.disconnect();
+        } catch {
+        }
+        if (railFrame) cancelAnimationFrame(railFrame);
       }
     };
     root.__drTriage = controller;
     syncSelection();
+    scheduleRails();
+    try {
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          if (!destroyed) scheduleRails();
+        }).catch(() => {
+        });
+      }
+    } catch {
+    }
     return controller;
   }
 
@@ -1579,10 +1658,10 @@ ${lines.join("\n")}${extra}`;
       const columnTotal = spec.columnTotal === true;
       const rowLabel = typeof spec.rowsLabel === "string" ? spec.rowsLabel : rowField;
       const columnLabel = typeof spec.columnsLabel === "string" ? spec.columnsLabel : columnField;
-      const fmt2 = (value) => value === void 0 ? "—" : formatMetricValue(value, holder, "auto");
+      const fmt3 = (value) => value === void 0 ? "—" : formatMetricValue(value, holder, "auto");
       const head = `<tr><th scope="col" class="dr-pivot-corner">${escapeHtml(rowLabel)} \\ ${escapeHtml(columnLabel)}</th>${columnKeys.map((key) => `<th scope="col">${escapeHtml(key)}</th>`).join("")}${rowTotal ? '<th scope="col" class="dr-pivot-total-head">合计</th>' : ""}</tr>`;
-      const body = rowKeys.map((rowKey, rowIndex) => `<tr><th scope="row">${escapeHtml(rowKey)}</th>${columnKeys.map((columnKey) => `<td>${escapeHtml(fmt2(cell(rowKey, columnKey)))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt2(rowTotals[rowIndex]))}</td>` : ""}</tr>`).join("");
-      const footer = columnTotal ? `<tfoot><tr><th scope="row">合计</th>${columnTotals.map((value) => `<td>${escapeHtml(fmt2(value))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt2(grandTotal))}</td>` : ""}</tr></tfoot>` : "";
+      const body = rowKeys.map((rowKey, rowIndex) => `<tr><th scope="row">${escapeHtml(rowKey)}</th>${columnKeys.map((columnKey) => `<td>${escapeHtml(fmt3(cell(rowKey, columnKey)))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt3(rowTotals[rowIndex]))}</td>` : ""}</tr>`).join("");
+      const footer = columnTotal ? `<tfoot><tr><th scope="row">合计</th>${columnTotals.map((value) => `<td>${escapeHtml(fmt3(value))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt3(grandTotal))}</td>` : ""}</tr></tfoot>` : "";
       this.innerHTML = `<section class="dr-card dr-pivot-card" aria-labelledby="${id}-title">
       ${header({ ...spec, title: spec.title === void 0 ? "交叉表" : spec.title }, `${id}-title`)}
       <div class="dr-card-body">${rows.length && rowKeys.length && columnKeys.length ? `<div class="dr-table-wrap dr-pivot-wrap"><table class="dr-pivot-table"><caption class="dr-sr-only">${escapeHtml(spec.title || "交叉表")}</caption><thead>${head}</thead><tbody>${body}</tbody>${footer}</table></div>` : empty}</div>

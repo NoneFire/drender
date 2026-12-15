@@ -120,4 +120,4 @@
 ## 运行时提示
 
 - 提示条、折叠、分栏、仪表盘栅格全部是纯 CSS，不需要 JavaScript，也不需要额外依赖。
-- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 124 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。
+- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 128 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。

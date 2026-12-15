@@ -799,7 +799,8 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 
 /* ==========================================================================
    数据排查图 · 缩进推理流（Indented Reasoning Flow）+ 可自定义节点详情
-   主流程只靠内容宽度与层级缩进表达从属关系，不绘制连接线。
+   主流程用统一的卡片尺寸 + 逐级缩进 + 圆角树状连接线表达从属关系；
+   卡片内部不绘制装饰性竖条。
    ========================================================================== */
 
 .dr-triage { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; color: #0f172a; box-shadow: var(--dr-shadow-md); text-align: left; }
@@ -816,12 +817,13 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 
 .dr-triage-main { min-width: 0; background: #f8fafc; }
 .dr-triage-flow-wrap { min-width: 0; }
-.dr-flow-canvas { min-width: 0; padding: 12px 18px 11px; background: #f8fafc; }
-.dr-flow-tree { min-width: 0; }
+.dr-flow-canvas { --dr-flow-card-w: 720px; --dr-flow-card-h: 70px; position: relative; min-width: 0; padding: 12px 18px 11px; background: #f8fafc; }
+.dr-flow-lines { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
+.dr-flow-tree { position: relative; z-index: 1; min-width: 0; }
 .dr-flow-branch, .dr-flow-item { min-width: 0; }
 .dr-flow-children { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 6px 0 0 50px; }
 
-/* 卡片宽度随内容收缩（上限 760px），左侧按层级逐级缩进；状态只来自数据。 */
+/* 桌面端所有层级统一 720×70px，只按层级向右缩进；状态只来自数据。 */
 .dr-flow-node {
   --node-border: #93c5fd;
   --node-hover: #60a5fa;
@@ -831,10 +833,13 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   --node-body: #334155;
   --node-conclusion: #1d4ed8;
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   box-sizing: border-box;
-  width: fit-content;
-  max-width: min(100%, 760px);
+  width: var(--dr-flow-card-w);
+  height: var(--dr-flow-card-h);
+  max-width: 100%;
   min-width: 0;
   margin: 0;
   padding: 7px 12px 8px;
@@ -931,6 +936,10 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-triage-conclusion--root .dr-conclusion-text { color: #334155; }
 .dr-triage .dr-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
+@media (max-width: 1023px) {
+  .dr-flow-node { width: 100%; height: auto; min-height: 52px; }
+}
+
 @media (max-width: 680px) {
   .dr-tabs-bar { flex-wrap: wrap; row-gap: 1px; }
   .dr-tabs-note { order: -1; flex: 1 1 100%; padding-bottom: 0; text-align: right; white-space: normal; line-height: 1.55; }
@@ -940,7 +949,7 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   .dr-triage-legend { gap: 2px 11px; font-size: 10.4px; }
   .dr-flow-canvas { padding: 10px 13px 10px; }
   .dr-flow-children { gap: 5px; margin: 5px 0 0 22px; }
-  .dr-flow-node { max-width: 100%; padding: 7px 10px 8px; border-radius: 7px; }
+  .dr-flow-node { max-width: 100%; min-height: 48px; padding: 7px 10px 8px; border-radius: 7px; }
   .dr-flow-node--pruned { padding: 6px 10px 7px; }
   .dr-flow-node--rootcause { padding: 7px 10px 8px; }
   .dr-flow-title { font-size: 11.8px; line-height: 1.55; }
