@@ -1,8 +1,8 @@
 /**
  * 数据排查图 · 缩进推理流（Indented Reasoning Flow）+ 可自定义的节点详情
  *
- * 主流程用语义化 DOM 绘制：每个节点是一张可从键盘聚焦的卡片，按层级缩进；
- * 彩色圆角连线由一层 SVG 叠加绘制。状态只来自数据快照：
+ * 主流程用语义化 DOM 绘制：每个节点是一张可从键盘聚焦的卡片，宽度随内容收缩，
+ * 只靠逐级缩进表达层级，不绘制连接线。状态只来自数据快照：
  *   root（现象，红）/ active（命中下钻，蓝）/ lead（聚焦根因，绿白）
  *   / pruned（已剪枝，淡灰）/ rootcause（已锁定，绿底）
  *
@@ -13,16 +13,14 @@
 import { escapeHtml } from './format.js';
 
 const TONE = {
-  root: { badge: '', rail: '#2563EB' },
-  active: { badge: '命中下钻', rail: '#2563EB' },
-  lead: { badge: '聚焦根因', rail: '#10B981' },
-  pruned: { badge: '已剪枝', rail: '#CBD5E1' },
-  rootcause: { badge: '已锁定', rail: '#059669' },
+  root: { badge: '' },
+  active: { badge: '命中下钻' },
+  lead: { badge: '聚焦根因' },
+  pruned: { badge: '已剪枝' },
+  rootcause: { badge: '已锁定' },
 };
 
 let instanceCounter = 0;
-
-const fmt = (value) => String(Number(Number(value).toFixed(2)));
 
 /* ------------------------------------------------------------------------- */
 /* Tree normalization + tone rules                                           */
@@ -121,8 +119,6 @@ export function mountTriage(root, rawSpec, options = {}) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   let selectedId = null;
   let destroyed = false;
-  let resizeObserver;
-  let railFrame = 0;
   const listeners = new AbortController();
 
   const title = String(spec.title || '数据排查图');
@@ -187,7 +183,6 @@ export function mountTriage(root, rawSpec, options = {}) {
     <div class="dr-triage-main">
       <div class="dr-triage-flow-wrap">
         <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
-          <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
           <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
         </div>
       </div>
@@ -201,64 +196,11 @@ export function mountTriage(root, rawSpec, options = {}) {
     <div class="dr-sr-only" role="status" aria-live="polite" data-dr-triage-live></div>`;
 
   const flowCanvas = root.querySelector('[data-dr-flow-canvas]');
-  const linesSvg = root.querySelector('.dr-flow-lines');
   const selectionNode = root.querySelector('[data-dr-triage-selection]');
   const detailNode = root.querySelector('[data-dr-triage-detail]');
   const summaryNode = root.querySelector('[data-dr-triage-summary]');
   const liveNode = root.querySelector('[data-dr-triage-live]');
   const buttons = Array.from(root.querySelectorAll('[data-dr-node-id]'));
-  const buttonById = new Map(buttons.map((button) => [button.dataset.drNodeId, button]));
-  const branches = new Map(Array.from(root.querySelectorAll('[data-dr-branch]')).map((branch) => [branch.dataset.drBranch, branch]));
-
-  /* ---- SVG flow connectors --------------------------------------------- */
-
-  const drawRails = () => {
-    if (destroyed || !flowCanvas || !linesSvg || !flowCanvas.isConnected) return;
-    const canvasRect = flowCanvas.getBoundingClientRect();
-    if (!canvasRect.width) return;
-    const paths = [];
-    for (const row of rows) {
-      if (!row.children.length) continue;
-      const button = buttonById.get(row.id);
-      if (!button) continue;
-      const pRect = button.getBoundingClientRect();
-      let previousElbow = pRect.bottom;
-      for (const child of row.children) {
-        const childButton = buttonById.get(child.id);
-        if (!childButton) continue;
-        const cRect = childButton.getBoundingClientRect();
-        const step = cRect.left - pRect.left;
-        const spineOffset = Math.max(6, Math.min(20, step * 0.4));
-        const spineX = pRect.left - canvasRect.left + spineOffset;
-        const elbowGlobal = cRect.top + Math.min(30, cRect.height * 0.5);
-        const startY = previousElbow - canvasRect.top;
-        const endY = elbowGlobal - canvasRect.top;
-        const childLeft = cRect.left - canvasRect.left;
-        const bend = Math.min(8, Math.max(3, (childLeft - spineX) * 0.36));
-        const tone = TONE[child.tone] || TONE.active;
-        if (endY > startY + 0.5) {
-          const d = `M ${fmt(spineX)} ${fmt(startY)} L ${fmt(spineX)} ${fmt(endY - bend)} Q ${fmt(spineX)} ${fmt(endY)} ${fmt(spineX + bend)} ${fmt(endY)} L ${fmt(childLeft)} ${fmt(endY)}`;
-          paths.push(`<path d="${d}" fill="none" stroke="${tone.rail}" stroke-width="${child.tone === 'pruned' ? 1.5 : 2}" stroke-linecap="round" stroke-linejoin="round" opacity="${child.tone === 'pruned' ? 0.82 : 1}"/>`);
-        } else {
-          paths.push(`<path d="M ${fmt(spineX)} ${fmt(endY)} L ${fmt(childLeft)} ${fmt(endY)}" fill="none" stroke="${tone.rail}" stroke-width="${child.tone === 'pruned' ? 1.5 : 1.8}" stroke-linecap="round" opacity="${child.tone === 'pruned' ? 0.82 : 0.9}"/>`);
-        }
-        previousElbow = elbowGlobal;
-      }
-    }
-    const w = flowCanvas.offsetWidth;
-    const h = flowCanvas.offsetHeight;
-    linesSvg.setAttribute('width', w);
-    linesSvg.setAttribute('height', h);
-    linesSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    linesSvg.innerHTML = paths.join('');
-  };
-  const scheduleRails = () => {
-    if (destroyed || railFrame) return;
-    railFrame = requestAnimationFrame(() => {
-      railFrame = 0;
-      try { drawRails(); } catch { /* layout not ready */ }
-    });
-  };
 
   /* ---- Detail panel: selected node's custom content + conclusion -------- */
 
@@ -367,7 +309,6 @@ export function mountTriage(root, rawSpec, options = {}) {
     selectedId = key;
     if (liveNode) liveNode.textContent = `已选中：${row.label}（${statusLabel(row)}）`;
     syncSelection();
-    scheduleRails();
     root.dispatchEvent(new CustomEvent('dr-triage-select', {
       bubbles: true,
       detail: { id: row.id, label: row.label, status: row.node.status, tone: row.tone, kind: row.kind, node: row.node },
@@ -379,7 +320,6 @@ export function mountTriage(root, rawSpec, options = {}) {
     selectedId = null;
     if (liveNode) liveNode.textContent = '已取消选择';
     syncSelection();
-    scheduleRails();
     root.dispatchEvent(new CustomEvent('dr-triage-select', {
       bubbles: true,
       detail: { id: null, previousId: previous },
@@ -421,13 +361,6 @@ export function mountTriage(root, rawSpec, options = {}) {
     }
   }, { signal: listeners.signal });
 
-  window.addEventListener('resize', scheduleRails, { passive: true, signal: listeners.signal });
-
-  if (typeof ResizeObserver !== 'undefined' && flowCanvas) {
-    resizeObserver = new ResizeObserver(scheduleRails);
-    resizeObserver.observe(flowCanvas);
-  }
-
   const controller = {
     get rows() { return rows; },
     get state() { return { selectedId }; },
@@ -437,17 +370,9 @@ export function mountTriage(root, rawSpec, options = {}) {
       if (destroyed) return;
       destroyed = true;
       listeners.abort();
-      try { resizeObserver?.disconnect(); } catch { /* ignore */ }
-      if (railFrame) cancelAnimationFrame(railFrame);
     },
   };
   root.__drTriage = controller;
   syncSelection();
-  scheduleRails();
-  try {
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => { if (!destroyed) scheduleRails(); }).catch(() => {});
-    }
-  } catch { /* fonts API unavailable */ }
   return controller;
 }

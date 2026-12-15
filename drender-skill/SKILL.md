@@ -51,13 +51,13 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 | 报告外壳：标题区、分节、脚注、栅格 | `.dr-page` `.dr-hero` `.dr-section` `.dr-grid-*` `.dr-footer-rule` | [components/report-shell.md](components/report-shell.md) |
 | 静态关键数字、变化、基线、口径提示 | `.dr-kpi-grid` + `.dr-kpi` 等 HTML 类 | [components/kpi.md](components/kpi.md) |
 | 一张卡里同时看可视化、数据明细、SQL，底部可选备注 | `<dr-sql>` | [components/sql-evidence.md](components/sql-evidence.md) |
-| 数据异常排查路径：缩进推理流；**点击只选中节点，下方切换该节点自定义的 SQL / 数据 / 图表等详细证据，不改变状态** | `<dr-triage>`（内置 DOM/SVG，无额外运行时） | [components/triage-tree.md](components/triage-tree.md) |
+| 数据异常排查路径：缩进推理流；**点击只选中节点，下方切换该节点自定义的 SQL / 数据 / 图表等详细证据，不改变状态** | `<dr-triage>`（内置 DOM，无额外运行时） | [components/triage-tree.md](components/triage-tree.md) |
 | 指标注册表、行内 token、JSON 指标卡、发现卡 | `data-dr-metrics` `<dr-metric>` `<dr-kpi>` `<dr-findings>` | [components/data-components.md](components/data-components.md) |
 | 排行榜、交叉表、口径附录、数据质量 | `<dr-ranking>` `<dr-pivot>` `<dr-provenance>` `<dr-quality>` | [components/data-components.md](components/data-components.md) |
 | 基础图表、独立可排序/可导出表格 | `<dr-chart>` `<dr-table>` | [components/charts-tables.md](components/charts-tables.md) |
 | 漏斗、组合、瀑布、K 线、箱线、热力、桑基、树图、雷达、仪表、地图 | `<dr-chart>`/`<dr-sql>` 的扩展可视化配置 | [components/extended-charts.md](components/extended-charts.md) |
 | 独立代码块、Mermaid、信息图、T8 叙述、Excalidraw 场景 | `<dr-code>` `<dr-mermaid>` `<dr-infographic>` `<dr-t8>` `<dr-excalidraw>` | [components/diagrams.md](components/diagrams.md) |
-| 提示条、折叠、2–6 栏分栏、悬浮目录、12 列面板仪表盘 | `.dr-alert-*` `.dr-details` `.dr-cols-2..6` `<dr-toc>` `.dr-dashboard` `.dr-panel` `.dr-span-N` | [components/layout-containers.md](components/layout-containers.md) |
+| 提示条、折叠、2–6 栏分栏、页内嵌目录、12 列面板仪表盘 | `.dr-alert-*` `.dr-details` `.dr-cols-2..6` `<dr-toc>` `.dr-dashboard` `.dr-panel` `.dr-span-N` | [components/layout-containers.md](components/layout-containers.md) |
 | 静态发现列表、标注框、口径卡、质量检查、徽标 | `.dr-findings` `.dr-callout` `.dr-defs` `.dr-checks` `.dr-badge` | [components/review-components.md](components/review-components.md) |
 
 完整可运行样例：
@@ -69,7 +69,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 
 - **只用本地资源。** 不引用 CDN、外部脚本、外部样式、远程字体或远程图片。样式和运行时由 compose 内联；用户自己的图片请内嵌为 data URI，或改画成组件。
 - **图表和表格同源。** `<dr-sql>` 的「可视化」和「数据」页签读取同一份 `data.rows`。不要在正文里另写一套对不上的数字；正文引用的关键数字要与数据行、备注一致。
-- **排查图只读选中 + 自定义详情。** `<dr-triage>` 主流程是缩进推理流：根节点是红描边现象卡，`active` 为蓝色命中下钻，直接托着 `root-cause` 的 `active` 中间层为绿白聚焦态，`pruned` 为明显淡化的灰卡，根因叶子为浅绿底已锁定。每个节点必须写 `label/status/process/conclusion`；点击（或键盘激活）只移动单选高亮、更新底部“已选中”读行，并把下方内容框换成该节点的 `<template data-dr-triage-view="节点id或view">` 模板内容 + 结论条。模板里可直接写 `<dr-sql>`（可视化 / 数据 / SQL）、`<dr-table>`、`<dr-chart>`、`.dr-triage-brief` 文案或任意 HTML；模板按需克隆挂载，未配置则显示提示。它**不能**收起/展开、恢复剪枝或改任何状态/过程/结论；没有 `dag` 字段，详情不是固定图表。点空白处或按 Esc 取消选择；需要联动外部界面时监听 `dr-triage-select` 事件（`event.detail` 含 `id/label/status/node`，取消时 `id` 为 `null`）。
+- **排查图只读选中 + 自定义详情。** `<dr-triage>` 主流程是缩进推理流：卡片宽度随内容收缩（上限 760px），**不画连接线**，纯靠每层向右缩进 50px 表达层级；根节点是红描边现象卡，`active` 为蓝色命中下钻，直接托着 `root-cause` 的 `active` 中间层为绿白聚焦态，`pruned` 为明显淡化的灰卡，根因叶子为浅绿底已锁定。每个节点必须写 `label/status/process/conclusion`；点击（或键盘激活）只移动单选高亮、更新底部“已选中”读行，并把下方内容框换成该节点的 `<template data-dr-triage-view="节点id或view">` 模板内容 + 结论条。模板里可直接写 `<dr-sql>`（可视化 / 数据 / SQL）、`<dr-table>`、`<dr-chart>`、`.dr-triage-brief` 文案或任意 HTML；模板按需克隆挂载，未配置则显示提示。它**不能**收起/展开、恢复剪枝或改任何状态/过程/结论。点空白处或按 Esc 取消选择；需要联动外部界面时监听 `dr-triage-select` 事件（`event.detail` 含 `id/label/status/node`，取消时 `id` 为 `null`）。
 - **指标一次声明。** 同一数字在正文、指标卡、发现卡、口径附录、T8/Infographic 中出现时，优先放到页面顶部 `data-dr-metrics` 注册表，再用 `<dr-metric ref="...">`、`metricRef` 或 `{{metric_id}}` token 引用；不要各处手抄不同版本。
 - **百分比按小数存储。** `58.7%` 在数据里写 `0.587`，列格式用 `{"style":"percent","decimals":1}`。百分点差值同样存小数：`-11.6pp` 写 `-0.116`，格式用 `percentage-points`。详细格式见 SQL 组件文档。
 - **安全地写 JSON。** JSON 字符串里的换行写 `\n`，引号转义；不要让 JSON 文本里出现字面量 `</script>`。原始数据中的文本会由运行时转义后再插入页面，作者不需要也不应该拼 innerHTML。
@@ -82,7 +82,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 
 - 面向需要复核和决策的读者：标题给判断，摘要给答案，指标卡给规模，证据卡给细节，排查图给路径、点击节点给该环节的详细证据，口径与质量检查给可信度。
 - 一页只讲一个核心问题。先写最重要的结论和根因，再展开次要发现；不要把所有能画的图都堆上去。
-- 版式使用浅色纸面、单栏阅读、卡片分组；主内容宽度 1120px。数字用 `font-variant-numeric: tabular-nums`（主题已处理），单位与口径紧跟数字。
+- 版式使用浅色纸面、单栏阅读、卡片分组；主内容宽度 1120px，整体为高密度紧凑排版（正文约 13px、证据卡正文约 12px、标题 14–32px 分级）。数字用 `font-variant-numeric: tabular-nums`（主题已处理），单位与口径紧跟数字。`<dr-toc>` 是页首右侧的页内嵌目录：点击在文档流内展开多列章节导航，不固定在视口角落、不覆盖正文。
 - 中文正文用简洁直白的句子；避免空泛的“赋能”“全面提升”。不确定就写“待复核”“估计”“基于当前证据”。
 - 可访问性：页签支持方向键、Home、End；数据表可点击列名排序；`<dr-sql>` 图表有 `role="img"` 与 `aria-label`；`<dr-triage>` 节点是原生按钮（`aria-pressed`、方向键移动焦点、Enter/Space 选择、Esc 取消），维护读屏可读的文字版摘要并用 `aria-live` 通报选中结果，嵌套证据卡保留各自的可访问性。
 

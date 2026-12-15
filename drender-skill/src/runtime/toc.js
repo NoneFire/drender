@@ -1,7 +1,8 @@
 /**
- * <dr-toc> 左上角悬浮目录。
- * 默认收成三条短横线，悬停/聚焦展开为浮层，点击固定；Esc 或点击外部收起。
- * 自动收集 `.dr-section[ id ]` 与带 id 的 h2/h3；也支持 JSON items 覆盖。
+ * <dr-toc> 页内嵌目录。
+ * 收起时是页首右侧一枚紧凑的「目录」按钮；点击后在同一文档流里展开多列章节导航，
+ * 不固定在视口角落、不覆盖正文。Esc / 点击外部 / 键盘移出会收起。
+ * 自动收集 `.dr-page .dr-section[id]` 与带 id 的 h2/h3；也支持 JSON items 覆盖。
  */
 import { escapeHtml } from './format.js';
 
@@ -40,33 +41,42 @@ class DrTocElement extends HTMLElement {
     }
     if (!items.length) { this.hidden = true; return; }
     const panelId = `dr-toc-panel-${++tocUid}`;
+    const rows = items.map((item, index) => `<li class="dr-toc-item dr-toc-level-${item.level}"><a href="#${escapeHtml(item.id)}"><span class="dr-toc-num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="dr-toc-text">${escapeHtml(item.label)}</span></a></li>`).join('');
     this.innerHTML = `<nav class="dr-toc" aria-label="${escapeHtml(title)}">
-      <button type="button" class="dr-toc-grip" aria-expanded="false" aria-controls="${panelId}" aria-label="展开${escapeHtml(title)}"><span></span><span></span><span></span></button>
+      <button type="button" class="dr-toc-grip dr-toc-toggle" aria-expanded="false" aria-controls="${panelId}">
+        <span class="dr-toc-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="dr-toc-toggle-label">${escapeHtml(title)}</span>
+        <span class="dr-toc-count">${items.length} 节</span>
+        <svg class="dr-toc-chevron" viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <div class="dr-toc-panel" id="${panelId}" hidden>
-        <div class="dr-toc-title">${escapeHtml(title)}</div>
-        <ol class="dr-toc-list">${items.map((item) => `<li class="dr-toc-item dr-toc-level-${item.level}"><a href="#${escapeHtml(item.id)}">${escapeHtml(item.label)}</a></li>`).join('')}</ol>
+        <div class="dr-toc-head">
+          <span class="dr-toc-title">${escapeHtml(title)}</span>
+          <span class="dr-toc-meta">${items.length} 个章节 · 点击跳转</span>
+        </div>
+        <ol class="dr-toc-list">${rows}</ol>
       </div>
     </nav>`;
     const nav = this.querySelector('.dr-toc');
-    const grip = this.querySelector('.dr-toc-grip');
+    const toggle = this.querySelector('.dr-toc-toggle');
     const panel = this.querySelector('.dr-toc-panel');
-    let pinned = false;
-    let hovering = false;
-    const focused = () => nav.contains(document.activeElement);
+    let open = false;
     const sync = () => {
-      const open = pinned || hovering || focused();
       panel.hidden = !open;
       nav.classList.toggle('is-open', open);
-      grip.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
-    nav.addEventListener('pointerenter', () => { hovering = true; sync(); });
-    nav.addEventListener('pointerleave', () => { hovering = false; sync(); });
-    nav.addEventListener('focusin', sync);
-    nav.addEventListener('focusout', () => setTimeout(sync, 0));
-    grip.addEventListener('click', (event) => { event.preventDefault(); pinned = !pinned; sync(); });
-    this.querySelectorAll('.dr-toc-list a').forEach((link) => link.addEventListener('click', () => { pinned = false; hovering = false; setTimeout(sync, 0); }));
-    const onDocClick = (event) => { if (pinned && !nav.contains(event.target)) { pinned = false; sync(); } };
-    const onKey = (event) => { if (event.key === 'Escape' && !panel.hidden) { pinned = false; hovering = false; if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); sync(); } };
+    const close = (restoreFocus = false) => {
+      if (!open) return;
+      open = false;
+      sync();
+      if (restoreFocus) toggle.focus();
+    };
+    toggle.addEventListener('click', () => { open = !open; sync(); });
+    this.querySelectorAll('.dr-toc-list a').forEach((link) => link.addEventListener('click', () => { open = false; sync(); }));
+    nav.addEventListener('focusout', () => setTimeout(() => { if (open && !nav.contains(document.activeElement)) close(); }, 0));
+    const onDocClick = (event) => { if (open && !nav.contains(event.target)) close(); };
+    const onKey = (event) => { if (event.key === 'Escape' && open) close(nav.contains(document.activeElement)); };
     document.addEventListener('click', onDocClick);
     document.addEventListener('keydown', onKey);
     this.__cleanup = () => { document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKey); };

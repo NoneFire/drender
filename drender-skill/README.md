@@ -4,7 +4,7 @@
 
 `drender-skill` 是一个可独立分发的 Agent Skill：目录自带说明、组件参考、主题样式、离线运行时和合成脚本。Agent 读 `SKILL.md`，用普通 HTML 加 `dr-*` 自定义元素写报告源文件，一条命令合成**单个可离线打开的 HTML**。不需要安装插件、连数据库或访问 CDN。
 
-组件库覆盖基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘/悬浮目录等版面容器。
+组件库覆盖基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘/页内嵌目录等版面容器。整页采用高密度紧凑排版。
 
 ## 依赖（先看）
 
@@ -26,7 +26,7 @@
 两个文件都可以双击在浏览器打开，断网也能用：
 
 - [支付转化率骤降排查报告](examples/payment-investigation.html)：结论先行的完整报告。包含 KPI 指标卡、根因标注框、`<dr-sql>` 分时证据卡（可视化 / 数据 / SQL 三页签 + 底部备注）、缩进推理流 `<dr-triage>` 排查图（点击 10 个节点分别查看详细证据）、口径定义与质量检查。
-- [全组件图鉴](examples/component-gallery.html)：一页看全库组件。11 个章节覆盖静态组件、无备注 SQL 证据卡变体、AntV G2、11 种 ECharts 扩展图表、缩进推理流排查图与节点详情模板、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏、12 列仪表盘与悬浮目录。
+- [全组件图鉴](examples/component-gallery.html)：一页看全库组件。11 个章节覆盖静态组件、无备注 SQL 证据卡变体、AntV G2、11 种 ECharts 扩展图表、缩进推理流排查图与节点详情模板、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏、12 列仪表盘与页内嵌目录。
 
 可编辑的源文件在 [`examples/src/`](examples/src/)，预览截图在 [`examples/assets/`](examples/assets/)。
 
@@ -45,7 +45,7 @@ node drender-skill/scripts/compose.mjs my-report.src.html -o my-report.html
 node drender-skill/scripts/check.mjs my-report.html
 ```
 
-`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 64 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>` 等核心数据组件只需约 127 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
+`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 69 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>` 等核心数据组件只需约 124 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
 
 ## 目录
 
@@ -86,10 +86,10 @@ drender-skill/
 
 ### 3. 数据排查图 `<dr-triage>`（重点，缩进推理流 + 自定义详情）
 
-主流程改为「缩进推理流（Indented Reasoning Flow）」，由内置 DOM / SVG 运行时绘制：
+主流程是「缩进推理流（Indented Reasoning Flow）」，由内置 DOM 运行时绘制，整页采用高密度紧凑排版：
 
-- 根节点是浅红描边、红色左侧粗条的现象卡；后续每张推理卡写清标题、过程与结论，按层级向右缩进 50px，用圆角彩色折线连接。
-- 蓝色「命中下钻」是追踪路径（结论蓝字加粗）；直接托着根因的那一层自动变为绿白「聚焦根因」；灰化的「已剪枝」整体更淡（约 0.64 不透明度、无投影、无左侧条、连接线也更浅）；根因叶子为浅绿底、深绿左侧条与「已锁定」。悬停/选中只会稍微提起可读性并加蓝色外圈，不改变状态与文案。
+- 根节点是浅红描边、红色左侧粗条的现象卡；后续每张推理卡写清标题、过程与结论，**宽度随内容收缩（最大 760px），不占满整行、不画连接线**，纯靠每层向右缩进 50px 的阶梯式左边缘表达层级。
+- 蓝色「命中下钻」是追踪路径（结论蓝字加粗）；直接托着根因的那一层自动变为绿白「聚焦根因」；灰化的「已剪枝」整体更淡（约 0.64 不透明度、无投影、无左侧条）；根因叶子为浅绿底、深绿左侧条与「已锁定」。悬停/选中只会稍微提起可读性并加蓝色外圈，不改变状态与文案。
 - **点击 / 键盘激活只能选中对应节点**：只移动选中高亮与底部「已选中：xxx（状态）」读行，同时把下方内容框切换成该节点的详细排查过程。不收起/展开、不恢复剪枝、不改任何状态或文字；点击空白处或按 Esc 取消选择。
 - **下方内容框完全自定义**：在 `<dr-triage>` 里为每个节点写 `<template data-dr-triage-view="节点id或自定义view">`，里面可以放 `<dr-sql>`（同一张卡可视化 / 数据 / SQL 三页签）、`<dr-chart>`、`<dr-table>`、`.dr-triage-brief` 说明条或任意 HTML。选中哪个节点，就克隆并挂载哪个模板，再在底部显示该节点的 `conclusion` 结论条。未配置模板会给出明确提示。不是 DAG、没有 `dag` 字段。
 - 报告示例与全量图鉴的 10 个节点各有独立详情：排查说明 + 一张证据卡，覆盖折线、分组柱形、分组条形、环形图，全部带数据明细、SQL 与读数备注。宿主可监听 `dr-triage-select` 事件联动外部界面。
@@ -116,7 +116,7 @@ drender-skill/
 | details 折叠块 | `<details class="dr-details">` | 原生折叠、键盘可用 |
 | column 并排分栏 2–6 列 | `.dr-cols-2` … `.dr-cols-6` | 响应式自动堆叠 |
 | dashboard 12 列 panel 栅格 | `.dr-dashboard` `.dr-panel` `.dr-span-1..12` | 浅色主题面板栅格 |
-| 左上角悬浮目录 TOC | `<dr-toc data-title="目录">` | 三条短横线，悬停/聚焦展开、点击固定、Esc 收起 |
+| 页内嵌目录 TOC | `<dr-toc data-title="目录">` | 页首右侧「目录 · N 节」胶囊按钮；点击在文档流内展开多列章节导航并带编号，不固定、不遮正文；再次点击/点外部/Esc/焦点移出收起 |
 
 字段与示例见 [`components/README.md`](components/README.md) 索引。
 
