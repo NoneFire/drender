@@ -9,16 +9,23 @@
   },
   "scripts": {
     "build": "tsc -b && tsc -p plugins/hosts/dsh/tsconfig.client.json && node plugins/hosts/dsh/build-main.mjs && node plugins/hosts/dsh/build-client.mjs && node scripts/package-dsh-skill.mjs",
-    "clean": "tsc -b --clean"
+    "clean": "tsc -b --clean",
+    "build:runtime": "node drender-skill/src/build-runtime.mjs",
+    "examples:skill": "node drender-skill/scripts/compose.mjs drender-skill/examples/src/payment-investigation.html -o drender-skill/examples/payment-investigation.html && node drender-skill/scripts/compose.mjs drender-skill/examples/src/component-gallery.html -o drender-skill/examples/component-gallery.html",
+    "check:skill": "node drender-skill/scripts/check.mjs drender-skill/examples/payment-investigation.html drender-skill/examples/component-gallery.html"
   },
   "devDependencies": {
+    "@antv/g2": "5.4.8",
+    "@antv/g6": "5.1.1",
     "@types/markdown-it": "^14.1.2",
     "@types/markdown-it-container": "^4.0.1",
     "@types/node": "^24.0.0",
     "@types/react": "~18.3.1",
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.9.3"
   },
-  "description": "An open-source renderer for the md-report/1 format: Markdown plus declared datasets becomes one offline, interactive HTML report or dashboard.",
+  "description": "drender-skill: a standalone agent skill for reviewable, presentable data reports built from HTML components with offline AntV G2/G6 runtimes.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -32,15 +39,14 @@
     "name": "NoneFire"
   },
   "keywords": [
-    "markdown",
-    "report",
-    "dashboard",
-    "dataviz",
-    "echarts",
-    "mermaid",
-    "excalidraw",
-    "sqlite",
+    "agent-skill",
+    "html-report",
+    "data-report",
+    "data-investigation",
+    "antv",
+    "g2",
+    "g6",
     "offline",
-    "deepseek-harness"
+    "drender"
   ]
 }

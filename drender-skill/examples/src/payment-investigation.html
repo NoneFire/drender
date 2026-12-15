@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>支付转化率为什么在 10:00 骤降？· 数据排查复盘</title>
+<meta name="description" content="用 drender-skill 生成的支付转化率异常排查报告：KPI、SQL 证据卡、AntV G6 数据排查树。">
+<!-- drender:styles -->
+</head>
+<body class="dr-body">
+<main class="dr-page">
+
+  <header class="dr-hero">
+    <div class="dr-hero-top">
+      <span class="dr-eyebrow">数据排查 · 支付增长</span>
+      <span class="dr-status dr-status-green">已定位根因</span>
+    </div>
+    <h1>支付转化率为什么在 10:00 骤降？</h1>
+    <p class="dr-deck">答案不是流量变差，也不是 iOS 版本或运营商网络。证据把主因指向三方收单证书在 09:58 过期：ApplePay 通道回调大面积断连，解释了 96% 的转化跌幅。</p>
+    <ul class="dr-hero-meta">
+      <li><strong>分析窗口</strong> 2026-10-16 10:00–10:30</li>
+      <li><strong>对比基线</strong> 前 4 周同一时段</li>
+      <li><strong>数据快照</strong> 2026-10-16 11:05</li>
+      <li><strong>页面性质</strong> 合成演示数据</li>
+    </ul>
+  </header>
+
+  <section class="dr-section" id="summary">
+    <div class="dr-section-head">
+      <span class="dr-section-num">01</span>
+      <div>
+        <h2 class="dr-section-title">先看四个数</h2>
+        <p class="dr-section-desc">一个结果指标、一个根因侧证据、一个解释度和一个排除结果。每个数字都能在下方证据里回查。</p>
+      </div>
+    </div>
+    <div class="dr-kpi-grid">
+      <article class="dr-kpi is-alert">
+        <h3 class="dr-kpi-label">支付转化率 · 10:00–10:30</h3>
+        <p class="dr-kpi-value is-red">58.7%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-red">↓ 28.4%</span><span>较基线 <strong>82.0%</strong></span></div>
+        <p class="dr-kpi-note">窗口均值相对降幅；口径为支付成功订单数 ÷ 发起支付订单数。</p>
+      </article>
+      <article class="dr-kpi is-alert">
+        <h3 class="dr-kpi-label">三方收单回调断连率</h3>
+        <p class="dr-kpi-value is-red">64.2%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-red">↑ 63.1pp</span><span>基线 <strong>1.1%</strong></span></div>
+        <p class="dr-kpi-note">ApplePay 收单通道；证书 09:58 失效后断连率陡升。</p>
+      </article>
+      <article class="dr-kpi is-good">
+        <h3 class="dr-kpi-label">根因解释度</h3>
+        <p class="dr-kpi-value is-green">96%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-green">主因</span><span>可归因于证书过期</span></div>
+        <p class="dr-kpi-note">回调断连对转化率跌幅的贡献占比；剩余 4% 待复核。</p>
+      </article>
+      <article class="dr-kpi">
+        <h3 class="dr-kpi-label">已剪枝分支</h3>
+        <p class="dr-kpi-value is-blue">4<span class="dr-unit">条分支</span></p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-gray">已排除</span><span>埋点 · 版本 · 网络 · 风控</span></div>
+        <p class="dr-kpi-note">每条分支都保留核心数据与剪枝结论，见下方排查树。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="dr-section" id="root-cause">
+    <div class="dr-section-head">
+      <span class="dr-section-num">02</span>
+      <div>
+        <h2 class="dr-section-title">根因与核心证据</h2>
+        <p class="dr-section-desc">先给判断，再给时序证据。证据卡可以在「可视化 / 数据 / SQL」之间切换，直接复核图、明细与取数逻辑。</p>
+      </div>
+    </div>
+
+    <div class="dr-callout is-green" style="margin-bottom:16px">
+      <div class="dr-callout-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="currentColor"/><path d="M12 1.8v3.1M12 19.1v3.1M1.8 12h3.1M19.1 12h3.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="dr-callout-body">
+        <div class="dr-callout-label">根因定位</div>
+        <h3 class="dr-callout-title">三方收单证书于 09:58 过期，ApplePay 回调断连</h3>
+        <p class="dr-callout-text">证书失效后，ApplePay 通道的支付结果回调无法完成验签，订单停留在「支付中」。回调断连率从基线 1.1% 升至 64.2%，与 10:00 后转化率跌破基线的时间点吻合。</p>
+        <p class="dr-callout-text"><strong>建议：</strong>立即续签证书或切换备用证书；对 09:58–10:30 的挂起订单做补单与对账。</p>
+        <div class="dr-callout-actions">
+          <a class="dr-evidence-link" href="#ev-conversion">证据 01 · 分时转化率</a>
+          <a class="dr-evidence-link" href="#ev-triage">证据 02 · 排查树</a>
+        </div>
+      </div>
+    </div>
+
+    <dr-sql id="ev-conversion">
+    <script type="application/json">
+    {
+      "kicker": "证据 01 · 分时趋势",
+      "title": "支付转化率从 10:00 起快速偏离基线",
+      "subtitle": "每 5 分钟一个观测点；09:55 之前实际值与基线几乎重合，10:00 起明显分叉。",
+      "revision": "源端快照 · 2026-10-16 11:05",
+      "visualization": {
+        "type": "line",
+        "x": "minute",
+        "series": [
+          { "field": "conversion_rate", "name": "实际转化率", "color": "#2563EB", "lineWidth": 2.4 },
+          { "field": "baseline_rate", "name": "基线（前 4 周同时段）", "color": "#94A3B8", "lineWidth": 1.8, "lineDash": [5, 4] }
+        ],
+        "valueFormat": { "style": "percent", "decimals": 1 },
+        "yDomain": [0.45, 0.9],
+        "height": 310
+      },
+      "data": {
+        "dataset": "dws_pay_conversion_minute",
+        "updatedAt": "2026-10-16 11:05",
+        "columns": [
+          { "key": "minute", "label": "时段", "format": { "style": "text" } },
+          { "key": "conversion_rate", "label": "实际支付转化率", "format": { "style": "percent", "decimals": 1 } },
+          { "key": "baseline_rate", "label": "基线转化率", "format": { "style": "percent", "decimals": 1 } },
+          { "key": "deviation_pp", "label": "较基线偏离", "format": { "style": "percentage-points", "decimals": 1 } }
+        ],
+        "rows": [
+          { "minute": "09:30", "conversion_rate": 0.821, "baseline_rate": 0.821, "deviation_pp": 0.0 },
+          { "minute": "09:35", "conversion_rate": 0.819, "baseline_rate": 0.819, "deviation_pp": 0.0 },
+          { "minute": "09:40", "conversion_rate": 0.823, "baseline_rate": 0.823, "deviation_pp": 0.0 },
+          { "minute": "09:45", "conversion_rate": 0.820, "baseline_rate": 0.820, "deviation_pp": 0.0 },
+          { "minute": "09:50", "conversion_rate": 0.818, "baseline_rate": 0.818, "deviation_pp": 0.0 },
+          { "minute": "09:55", "conversion_rate": 0.821, "baseline_rate": 0.821, "deviation_pp": 0.0 },
+          { "minute": "10:00", "conversion_rate": 0.706, "baseline_rate": 0.822, "deviation_pp": -0.116 },
+          { "minute": "10:05", "conversion_rate": 0.630, "baseline_rate": 0.819, "deviation_pp": -0.189 },
+          { "minute": "10:10", "conversion_rate": 0.589, "baseline_rate": 0.820, "deviation_pp": -0.231 },
+          { "minute": "10:15", "conversion_rate": 0.572, "baseline_rate": 0.820, "deviation_pp": -0.248 },
+          { "minute": "10:20", "conversion_rate": 0.560, "baseline_rate": 0.823, "deviation_pp": -0.263 },
+          { "minute": "10:25", "conversion_rate": 0.550, "baseline_rate": 0.818, "deviation_pp": -0.268 },
+          { "minute": "10:30", "conversion_rate": 0.502, "baseline_rate": 0.818, "deviation_pp": -0.316 }
+        ]
+      },
+      "sql": {
+        "dialect": "mysql",
+        "label": "源端取数 SQL · dws_pay_conversion_minute",
+        "code": "-- 证据 01：分时支付转化率 vs 前 4 周同一时段基线\n-- 演示查询，对应合成数据\nWITH cur AS (\n  SELECT\n    DATE_FORMAT(paid_at, '%H:%i') AS minute,\n    SUM(status = 'SUCCESS') / NULLIF(COUNT(*), 0) AS conversion_rate\n  FROM dwd_pay_order\n  WHERE paid_at >= '2026-10-16 09:30:00'\n    AND paid_at <  '2026-10-16 10:35:00'\n  GROUP BY 1\n),\nbase AS (\n  SELECT\n    minute,\n    AVG(conversion_rate) AS baseline_rate\n  FROM dws_pay_conversion_baseline\n  WHERE weekday = 5\n  GROUP BY minute\n)\nSELECT\n  c.minute,\n  c.conversion_rate,\n  b.baseline_rate,\n  c.conversion_rate - b.baseline_rate AS deviation_pp\nFROM cur c\nLEFT JOIN base b USING (minute)\nORDER BY c.minute;"
+      },
+      "notesTitle": "备注",
+      "notes": [
+        { "tone": "info", "label": "口径", "text": "支付转化率 = 支付成功订单数 ÷ 发起支付订单数；基线为前 4 周同一星期几、同一 5 分钟时段的均值。" },
+        { "tone": "success", "label": "读数", "text": "10:00–10:30 窗口均值 58.7%，基线 82.0%，相对降幅 28.4%；10:30 单点仅 50.2%。" },
+        { "tone": "warning", "label": "演示数据", "text": "本页数值与 SQL 均为合成演示，仅用于展示组件，不代表真实业务。" }
+      ]
+    }
+    </script>
+    </dr-sql>
+  </section>
+
+  <section class="dr-section" id="investigation">
+    <div class="dr-section-head">
+      <span class="dr-section-num">03</span>
+      <div>
+        <h2 class="dr-section-title">排查路径：先排除，再收敛</h2>
+        <p class="dr-section-desc">缩进线只保留「层级 + 结论摘要」，注意力留给叶子块：名称、核心数据、剪枝状态。蓝色是仍在追踪的路径，灰色是被排除的分支，绿色是根因。</p>
+      </div>
+    </div>
+
+    <dr-triage id="ev-triage">
+    <script type="application/json">
+    {
+      "title": "数据排查树 · 叶子节点块视图",
+      "subtitle": "支付转化率骤降 (-28.4%) · 缩进脉络 + 叶子块展示 (name / 核心数据 / 剪枝状态)",
+      "caption": "读图：点击任意节点只会选中它；蓝色是追踪中路径，灰色是已剪枝分支，绿色是根因。节点状态来自数据快照，不随点击改变。",
+      "root": {
+        "id": "root",
+        "label": "L0 · 支付转化率骤降",
+        "delta": "10:00~10:30 环比 -28.4%",
+        "status": "active",
+        "children": [
+          {
+            "id": "tracking",
+            "label": "上游埋点采集延迟",
+            "status": "pruned",
+            "core": "事件上报量 12.4w（基线 12.5w，波动 -0.8%）",
+            "verdict": "采集链路正常"
+          },
+          {
+            "id": "dimension",
+            "label": "L1 · 端与渠道维度拆解",
+            "summary": "iOS -46.2% · 未剪枝(下钻中)",
+            "status": "active",
+            "children": [
+              {
+                "id": "ios-version",
+                "label": "iOS App 版本兼容性",
+                "status": "pruned",
+                "core": "v4.12 跌幅 -45.8% vs 历史版本 -46.5%",
+                "verdict": "各版本普跌，排除单版本缺陷"
+              },
+              {
+                "id": "gateway",
+                "label": "L2 · 支付网关接口状态",
+                "summary": "504 占比 19.0% · 未剪枝(下钻中)",
+                "status": "active",
+                "children": [
+                  {
+                    "id": "network",
+                    "label": "运营商网络波动",
+                    "status": "pruned",
+                    "core": "Wi-Fi 超时 18.7% vs 5G 超时 19.3%",
+                    "verdict": "网络环境无差异，排除运营商因素"
+                  },
+                  {
+                    "id": "acquirer",
+                    "label": "L3 · 收单通道分流比",
+                    "summary": "ApplePay 超时 64.2% · 已定位 L4",
+                    "status": "active",
+                    "children": [
+                      {
+                        "id": "certificate",
+                        "label": "三方收单证书过期（09:58 失效）",
+                        "status": "root-cause",
+                        "core": "回调断连率 64.2%（基线 1.1%）· 解释 96% 跌幅",
+                        "verdict": "未剪枝（保留主因） · 建议：立即续签/切备用证书"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "risk",
+            "label": "L1 · 支付方式与风控策略",
+            "status": "pruned",
+            "summary": "经 L2 风控规则下钻至 L3 核验后已剪枝",
+            "children": [
+              {
+                "id": "risk-false-positive",
+                "label": "L3 · 风控误杀量核算",
+                "status": "pruned",
+                "core": "风控拦截微升 3.0%，但实际误杀仅占总单量 0.8%",
+                "verdict": "非主因，分支已收口"
+              }
+            ]
+          }
+        ]
+      }
+    }
+    </script>
+    </dr-triage>
+  </section>
+
+  <section class="dr-section" id="review">
+    <div class="dr-section-head">
+      <span class="dr-section-num">04</span>
+      <div>
+        <h2 class="dr-section-title">口径与质量检查</h2>
+        <p class="dr-section-desc">可复核不只意味着「能看数据」，还意味着知道每个指标怎么算、哪些结论已经过检查、哪些仍需人工确认。</p>
+      </div>
+    </div>
+    <dl class="dr-defs">
+      <div class="dr-def">
+        <dt>支付转化率</dt>
+        <dd><span class="dr-def-formula">支付成功订单数 ÷ 发起支付订单数</span></dd>
+        <dd>按 5 分钟粒度聚合。10:00–10:30 窗口均值 58.7%，基线 82.0%。</dd>
+        <dd class="dr-def-source">来源：dwd_pay_order（演示口径）</dd>
+      </div>
+      <div class="dr-def">
+        <dt>基线转化率</dt>
+        <dd><span class="dr-def-formula">前 4 周同星期几、同时段均值</span></dd>
+        <dd>用于剔除日内流量结构差异；本页使用的基线均值为 82.0%。</dd>
+        <dd class="dr-def-source">来源：dws_pay_conversion_baseline（演示口径）</dd>
+      </div>
+      <div class="dr-def">
+        <dt>根因解释度</dt>
+        <dd><span class="dr-def-formula">断连导致的失败增量 ÷ 总失败增量</span></dd>
+        <dd>衡量回调断连对转化率跌幅的贡献。本页估计为 96%，不是严格的因果推断。</dd>
+        <dd class="dr-def-source">来源：基于通道断连率与失败增量的估算</dd>
+      </div>
+    </dl>
+
+    <ul class="dr-checks" style="margin-top:16px">
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
+        <div class="dr-check-body">
+          <div class="dr-check-title">时间窗口对齐</div>
+          <div class="dr-check-detail">实际与基线均按 5 分钟对齐，覆盖 09:30–10:30，共 13 个观测点；10:00–10:30 含 7 个观测点。</div>
+        </div>
+        <span class="dr-check-metric">13 / 13</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
+        <div class="dr-check-body">
+          <div class="dr-check-title">缺失值与重复值检查</div>
+          <div class="dr-check-detail">时段、实际转化率、基线转化率三列均无空值，时段键无重复。</div>
+        </div>
+        <span class="dr-check-metric">0 缺失</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
+        <div class="dr-check-body">
+          <div class="dr-check-title">可视化、数据、SQL 同源</div>
+          <div class="dr-check-detail">证据卡三个页签读取同一份数据快照，图表与表格共用同一套数值和格式。</div>
+        </div>
+        <span class="dr-check-metric">3 视图一致</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-amber"><span class="dr-badge-dot"></span>待复核</span>
+        <div class="dr-check-body">
+          <div class="dr-check-title">归因解释度不是 100%</div>
+          <div class="dr-check-detail">根因解释度为 96%，建议人工抽检剩余 4% 的失败订单，确认是否还有次要原因。</div>
+        </div>
+        <span class="dr-check-metric">96%</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-neutral"><span class="dr-badge-dot"></span>演示</span>
+        <div class="dr-check-body">
+          <div class="dr-check-title">数据性质声明</div>
+          <div class="dr-check-detail">本页所有数值、SQL 与排查结论均为合成演示，不代表任何真实业务表现。</div>
+        </div>
+        <span class="dr-check-metric">合成数据</span>
+      </li>
+    </ul>
+  </section>
+
+  <footer class="dr-footer-rule">
+    <p><strong>数据说明</strong> 本页是 drender-skill 的合成演示报告，用于展示数据证据卡与 AntV 排查画布；不构成真实业务结论或投资建议。</p>
+    <p>离线单文件 · 图表由 AntV G2 渲染，排查树由 AntV G6 画布渲染 · 所有样式、运行时与数据均已内嵌。</p>
+  </footer>
+
+</main>
+<!-- drender:runtime -->
+</body>
+</html>

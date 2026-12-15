@@ -1,156 +1,103 @@
-# drender
+# drender-skill
 
-**让 Agent 生成口径一致、可校验、可交付的标准化数据报告。**
+**用 skill + HTML 组件，让 Agent 产出可复核、可展示的数据报告。**
 
-drender 为 Agent 定义 `md-report/1` 报告格式和渲染工具：Agent 用一份 Markdown 源文件组织指标定义、数据来源、图表和正文，渲染器再生成可交互、可离线打开的 HTML。
+`drender-skill` 是一个可独立分发的 Agent Skill：自带说明、组件参考、设计系统、离线运行时和合成脚本。Agent 读 [`SKILL.md`](drender-skill/SKILL.md)，用普通 HTML 加 `dr-*` 自定义元素写报告，一条命令合成**单个可离线打开的 HTML**。不需要安装插件、连数据库或访问 CDN。
 
-[下载组件图鉴 HTML](examples/template-gallery.html) · [下载经营仪表盘 HTML](examples/dashboard.html) · [查看 npm 插件](https://www.npmjs.com/package/@tita-agent/dsh-drender-plugin)
+## 先看效果
 
-## 要解决的问题
+| 文件 | 内容 |
+| --- | --- |
+| [支付转化率骤降排查报告](drender-skill/examples/payment-investigation.html) | 结论先行的完整报告：KPI、根因标注、`<dr-sql>` 分时证据卡、`<dr-triage>` 排查树、口径与质量检查。**合成演示数据**。 |
+| [全组件图鉴](drender-skill/examples/component-gallery.html) | **迁移旧 drender 全部组件后的全量图鉴（11 个章节）**：静态组件、SQL 证据卡（含无备注变体）、G6 排查树、11 种 ECharts 扩展图表、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、2–6 栏、12 列仪表盘与悬浮目录。 |
 
-让 Agent 生成一份可信的数据报告，难点不只是写摘要和画图：
+两个 HTML 都可以双击打开，断网也能用。可编辑源文件在 [`drender-skill/examples/src/`](drender-skill/examples/src/)，预览图在 [`drender-skill/examples/assets/`](drender-skill/examples/assets/)。
 
-- 同一个指标会出现在 KPI 卡片、图表和正文中，数字、格式和统计口径容易不一致。
-- 数据来源、查询口径、更新时间与结论分散，读者难以复核，也不容易按同样的数据重新生成。
-- 单靠 Markdown 难以提供完整的交互图表和可交付页面，通常还要手工补图、排版和导出。
-
-## drender 如何解决
-
-`md-report/1` 把报告变成一份结构明确的 Markdown 源文件：指标只声明一次，组件通过指标和数据集引用取值，数据源、说明与版式也都有明确字段。
-
-1. Agent 按 `md-report/1` 编写报告，并从 `drender-report` Skill 获取组件语法和报告规划指导。
-2. `drender_validate` 检查格式、必填字段、数据和指标引用、布局结构及安全链接，在渲染前指出问题。
-3. `drender_render` 在宿主侧只读加载声明的 SQLite 或 CSV 数据，将查询结果固化为快照，并渲染为自包含 HTML。
-
-在 DSH 中，插件注册这两个工具和 `drender-report` Skill。一个指标只声明一次，卡片、图表和正文引用同一指标时会使用相同的值与格式。最终交付包括可编辑、可复现的 Markdown 源文件和无需 CDN 或数据库连接即可打开的交互式 HTML。
-
-```text
-SQLite / CSV + md-report/1 Markdown
-                  ↓
-       drender_validate → drender_render
-                  ↓
-        可复核源文件 + 离线 HTML 报告
-```
-
-## 实际效果
-
-下面是仓库中的确定性示例数据渲染结果。HTML 报告内含图表运行时和数据快照，下载后可直接用浏览器打开。
-
-### 经营仪表盘
-
-[下载仪表盘 HTML 文件](examples/dashboard.html)
-
-![drender 经营仪表盘示例：KPI 卡片、组合图、渠道占比图、区域排行和订单表](examples/assets/dashboard-preview.png)
-
-### 组件图鉴
-
-组件图鉴覆盖指标声明与 token、KPI、统计图、排行榜、透视表、数据表、发现摘要、数据口径、数据质量、SQL、流程图、信息图、叙述文本、关系图，以及栅格、并排分栏和折叠详情。
-
-[下载组件图鉴 HTML 文件](examples/template-gallery.html) · [查看图鉴 Markdown 源文件](examples/template-gallery.md)
-
-![md-report/1 组件图鉴示例，显示自动目录、指标 token、组件说明和示例内容](examples/assets/template-gallery-preview.png)
-
-> GitHub 仓库页会显示 HTML 文件内容；下载 HTML 后在浏览器中打开即可查看交互效果。当前仓库未启用 GitHub Pages，因此这里提供的是 HTML 文件链接和页面截图。
-
-## 支持的报告组件
-
-- **数据表达：** KPI、指标 token、折线、柱形、面积、散点、饼图、漏斗、组合、瀑布、K 线、箱线、热力、桑基、树图、雷达、仪表、地图、排行榜、透视表、数据表、发现摘要、指标口径和数据质量。基础图表默认由 AntV G2 渲染，复杂图表自动回退到 ECharts。
-- **图表 / 数据表视图：** 每张图表都带“图表 / 数据 / SQL”切换，数据表带“数据 / SQL”切换；SQL 展示数据集的源端取数查询，结论、绘图数据和取数证据放在同一张卡片里。
-- **说明与图示：** SQL 代码块、Mermaid、AntV Infographic、AntV T8 叙述和 Excalidraw 场景。
-- **页面布局：** 左上角固定悬浮、默认收成短横线的悬停目录、提示条、折叠详情、2–6 列正文分栏，以及仪表盘 12 列面板栅格。图表可以在分栏中并排显示。
-- **便携交付：** HTML 内嵌样式、所需运行时、数据快照和声明的图片，可离线查看。
-
-## 安装 DSH 插件
+## 快速开始
 
 ```sh
-dsh plugin --profile web add @tita-agent/dsh-drender-plugin
+# 1. 复制骨架到工作区
+cp drender-skill/templates/report-source.html my-report.src.html
+
+# 2. 用 HTML + 组件写报告（字段说明见 drender-skill/components/）
+
+# 3. 合成单文件（只需 Node.js，无需 npm install）
+node drender-skill/scripts/compose.mjs my-report.src.html -o my-report.html
+
+# 4. 静态检查 JSON、字段引用、状态枚举与外部资源
+node drender-skill/scripts/check.mjs my-report.html
 ```
 
-插件会安装所需的第三方运行时依赖，并注册以下工具：
+## 依赖（先看）
 
-- `drender_validate`：校验 `md-report/1` 文档和数据、组件、布局引用。
-- `drender_render`：生成自包含 HTML，保存 Markdown 源文件，并在宿主支持时提供侧栏预览和可下载附件。
+- **使用 skill 的唯一硬性运行时是 Node.js ≥ 22.13**：跑合成与检查脚本，只用内置模块，不需要 `npm install`。已在本机 v24.14.1 验证。
+- **预览/验收需要一个现代浏览器**（Canvas、Custom Elements、ES2020）；最终读者同样只需要浏览器，不需要 Node。
+- **产物运行时已全部内置并按需内联**：`assets/drender.css` 总是内联；核心 `assets/drender.js` 只在页面出现任一 `dr-*` 组件时注入（纯 HTML/CSS 页面约 60 KB，不含脚本）；AntV G2 5.4.8 / AntV G6 5.1.1 / Apache ECharts 6.1.0 / Mermaid 12.2.0 / AntV Infographic 0.2.20 / AntV T8 0.3.1 均为官方离线包，只有用到对应组件或图表类型时才内联。Excalidraw 场景由轻量只读 SVG 渲染器处理。无 CDN、远程字体、前端框架、地图瓦片或网络请求。
+- **仅维护/重建/浏览器回归**需要仓库根开发依赖：pnpm、esbuild、`@antv/g2`、`@antv/g6`、`playwright-core`（ECharts/Mermaid/Infographic/T8 的官方源文件取自旧包已安装依赖）。
+- **不需要**：数据库驱动、SQL 执行引擎、MCP、API Key、Python、pip 或云服务。
 
-需要 Node.js 22.13+，以及 DSH 的公开 tools、skill、filesystem 和客户端 UI 服务。通用 Skill 源文件位于 [`.agents/skills/drender-report/SKILL.md`](.agents/skills/drender-report/SKILL.md)。
+完整版本、许可、组件对应关系见 [`drender-skill/DEPENDENCIES.md`](drender-skill/DEPENDENCIES.md)。
 
-## 最小示例
+## 组件库
 
-````markdown
----
-format: md-report/1
-mode: report
-title: 月度经营报告
-sqlite:
-  path: data/monthly-review.sqlite
-  datasets:
-    monthly_total:
-      table: monthly_revenue
-      queryFile: queries/monthly-total.sql
-    summary:
-      table: regional_revenue
-      queryFile: queries/october-summary.sql
-metrics:
-  revenue_total:
-    label: 月营收
-    dataRef: summary
-    field: revenue_total
-    format: currency
-    currency: CNY
----
+| 类别 | 组件 | 说明 |
+| --- | --- | --- |
+| 报告外壳与静态展示 | `.dr-page` `.dr-hero` `.dr-section` `.dr-grid-*` `.dr-footer-rule`；`.dr-kpi-grid` `.dr-kpi`；`.dr-findings` `.dr-callout` `.dr-defs` `.dr-checks` `.dr-badge` | 浅色纸面、响应式栅格、打印适配；静态 KPI 与发现/标注/口径/质量清单 |
+| SQL 证据卡 | `<dr-sql>` | **可视化 / 数据 / SQL** 三页签（紧贴内容的下划线样式）；底部 `notes` 可选备注；G2 基础图表 + ECharts 扩展图表；可排序数据表；高亮可复制 SQL |
+| 数据排查树 | `<dr-triage>` | **AntV G6 Canvas**；缩进线 + 叶子块；根因块、剪枝淡化；**只读选中**：点击只选中节点，不收起/展开/恢复/改状态；读屏摘要 |
+| 指标与 JSON 数据组件 | `data-dr-metrics` `<dr-metric>` `<dr-kpi>` `<dr-findings>` `<dr-ranking>` `<dr-pivot>` `<dr-provenance>` `<dr-quality>` | 指标一次声明多处复用；JSON 指标卡带涨跌/迷你趋势；发现卡；排行；透视/交叉表；口径附录；质量快照自动统计 |
+| 基础与扩展图表 | `<dr-chart>` `<dr-sql>` | AntV G2：line/area/column/bar/pie/donut/scatter；Apache ECharts：funnel/combo/waterfall/candlestick(K线)/boxplot/heatmap/sankey/treemap/radar/gauge/map |
+| 独立数据表 | `<dr-table>` | 原生可排序表格、默认排序、徽标列、数值格式、导出 CSV、复制表格、可选备注 |
+| 说明与图示 | `<dr-code>` `<dr-mermaid>` `<dr-infographic>` `<dr-t8>` `<dr-excalidraw>` | 可折叠 SQL 代码块与复制；Mermaid 流程图；AntV Infographic 信息图；AntV T8 叙述文本与 token；Excalidraw 场景轻量只读 SVG |
+| 版面容器与导航 | `.dr-alert-note/warning/success` `<details class="dr-details">` `.dr-cols-2..6` `<dr-toc>` `.dr-dashboard` `.dr-panel` `.dr-span-1..12` | 提示条、折叠详情、2–6 栏并排分栏、左上角悬浮目录、12 列仪表盘面板栅格 |
 
-## 营收走势
+每种组件的字段、交互与示例见 [`drender-skill/components/`](drender-skill/components/README.md)；完整说明见 [`drender-skill/README.md`](drender-skill/README.md)。
 
-本月营收为 {{revenue_total}}。
+## 为什么是 skill + HTML
 
-```chart
-{"kind":"line","title":"月营收走势","dataRef":"monthly_total","x":"month","y":"revenue","unit":"元"}
+- **分发轻**：一个目录就是完整能力。样式、全部图表/图示运行时、合成与检查脚本全都随 skill 走，产物是自包含 HTML。
+- **有边界**：数据用 JSON 快照，图表与表格同源；百分比、百分点等数值格式由列定义统一控制；运行时转义文本，不执行报告里的 SQL。
+- **能展示也有品味**：内置一套为数据复盘设计的设计系统（KPI 语义色、证据卡紧凑页签、根因/剪枝颜色、11 种扩展图表、图示与版面容器、打印与移动端适配），不是让模型每次从零写 CSS。
+- **可复核**：结论链接证据锚点，指标注册表让同一数字在正文/卡片/口径/T8 中一致；SQL 卡把图、明细、源端查询放在一起并允许写口径备注；口径定义、质量检查与只读选中的排查树作为一等组件。
+
+## 目录
+
+```text
+drender-skill/
+  SKILL.md                 # Agent 入口（依赖置顶）
+  DEPENDENCIES.md          # 使用 / 运行时 / 维护三类依赖明细
+  README.md                # 面向使用者的详细说明
+  components/              # 各组件字段、示例、交互与视觉规范（含扩展图表/数据组件/图示/版面）
+  templates/report-source.html
+  assets/drender.css       # 主题与组件样式（可直接编辑）
+  assets/drender.js        # 运行时（构建产物，可读，约 136 KB）
+  assets/vendor/           # G2 / G6 / ECharts / Mermaid / Infographic / T8 官方离线包
+  src/runtime/             # 运行时源码（ES modules）
+  src/build-runtime.mjs    # 重建运行时并同步 vendor
+  scripts/compose.mjs      # 源 HTML → 自包含 HTML
+  scripts/check.mjs        # 静态校验（覆盖全部迁移组件）
+  examples/                # 成品、源文件、预览图
 ```
-````
 
-在报告中，指标 token 从 `summary` 的单行聚合结果取值，图表从按月份聚合的 `monthly_total` 取数。声明的数据集、指标和图表字段必须与数据库及查询结果对应；`drender_validate` 会在渲染前检查这些引用。
+本地已可通过 `.agents/skills/drender-skill` 发现该 skill（指向仓库根目录下的 `drender-skill/`）。
 
-## 构建与渲染示例
-
-需要 Node.js 22.13+ 和 pnpm 11+。
+## 开发
 
 ```sh
 pnpm install
-pnpm build
-node examples/render-examples.mjs
+node drender-skill/src/build-runtime.mjs
+
+node drender-skill/scripts/compose.mjs drender-skill/examples/src/payment-investigation.html -o drender-skill/examples/payment-investigation.html
+node drender-skill/scripts/compose.mjs drender-skill/examples/src/component-gallery.html -o drender-skill/examples/component-gallery.html
+node drender-skill/scripts/check.mjs drender-skill/examples/*.html
 ```
 
-脚本会重建确定性的 SQLite 示例数据，并渲染仪表盘、分析报告、大型数据表和组件图鉴。SQLite 示例中的查询围栏会以只读方式执行；查询失败或无结果时脚本会报错。
+修改运行时请编辑 `drender-skill/src/runtime/` 后重新构建；修改主题直接编辑 `drender-skill/assets/drender.css`。`assets/drender.js` 与 `assets/vendor/*.min.js` 是构建/同步产物。
 
-其他示例：
+## 旧版实现
 
-```sh
-node examples/compare-csv-sqlite-sources.mjs
-node examples/sync-stock-example.mjs --offline
-```
-
-股票示例默认使用本地 SQLite 缓存；联网更新需要 EODHD API token。演示行情不是实时数据或投资建议。
-
-## 数据与安全
-
-可在 Markdown frontmatter 中声明一个工作区相对路径的 SQLite 文件，再为数据集指定查询文件、SQLite view 或简短内联查询：
-
-```yaml
-sqlite:
-  path: data/monthly-review.sqlite
-  datasets:
-    monthly_revenue:
-      table: monthly_revenue
-      queryFile: queries/monthly-revenue.sql
-```
-
-插件在宿主侧以只读方式查询 CSV 或 SQLite，并将结果物化为 HTML 中的数据快照；浏览器不会直接访问数据库。每份报告的数据快照总量上限为 1 MB，每个数据集最多 5,000 行，SQL 文件最多 100 KB。图片必须在 frontmatter 中声明，且路径必须位于当前工作区。
-
-渲染器拒绝原始 HTML 和不安全链接，不执行 Markdown 正文中的 SQL，也不运行用户提供的 JavaScript。导出的 HTML 包含数据快照，接收者可以检查其中的数据，请勿放入秘密或凭据。
-
-## npm 包
-
-面向 DSH 用户只发布和维护 `@tita-agent/dsh-drender-plugin`。根目录以及 `renderer-core`、`data-sources`、`viewer-theme` 是内部构建模块，不单独发布；插件包内含渲染器、数据源、主题和 Skill。
+仓库早先的 `md-report/1` Markdown 渲染器与 DSH 插件仍保留在 `packages/`、`plugins/`、`.agents/skills/drender-report/` 中，供已有使用者参考；当前主推的数据报告分发形态是上面的 `drender-skill`。
 
 ## 许可证
 
-MIT，见 [LICENSE](LICENSE)。
+MIT

@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>drender-skill · 数据报告组件图鉴</title>
+<meta name="description" content="drender-skill 全组件图鉴：报告外壳、KPI、发现列表、标注框、SQL 证据卡、AntV G6 数据排查树、G2 图表、可排序数据表、口径与质量检查。">
+<!-- drender:styles -->
+</head>
+<body class="dr-body">
+<main class="dr-page">
+<script type="application/json" data-dr-metrics>
+{
+  "revenue_total": {
+    "label": "10 月营收", "value": 1380000, "format": "currency", "compact": true, "decimals": 1,
+    "change": 0.12, "changeFormat": "percent", "period": "环比", "goodDirection": "up",
+    "definition": "10 月已支付订单金额合计（含退款冲减）", "numerator": "各区域已支付订单金额", "denominator": "—",
+    "source": "交易库 dws_monthly_revenue（演示口径）", "asOf": "2026-10-31", "owner": "增长分析组"
+  },
+  "share_east": {
+    "label": "华东营收占比", "value": 0.3478, "format": "percent", "decimals": 1,
+    "change": 0.021, "changeFormat": "percentage-points", "period": "环比", "goodDirection": "up",
+    "definition": "华东区域营收占全国营收的比重", "numerator": "华东区域营收", "denominator": "全国营收",
+    "source": "交易库 dws_regional_revenue（演示口径）", "asOf": "2026-10-31", "owner": "增长分析组"
+  },
+  "conversion_rate": {
+    "label": "支付转化率", "value": 0.587, "format": "percent", "decimals": 1, "unit": "",
+    "change": -0.284, "changeFormat": "percent", "period": "环比", "goodDirection": "up",
+    "definition": "支付成功订单数 ÷ 发起支付订单数", "numerator": "支付成功订单数", "denominator": "发起支付订单数",
+    "source": "支付中台 dws_pay_conversion_minute（演示口径）", "asOf": "2026-10-16 11:05", "owner": "支付增长组"
+  }
+}
+</script>
+
+  <dr-toc data-title="图鉴目录"></dr-toc>
+
+  <header class="dr-hero">
+    <div class="dr-hero-top">
+      <span class="dr-eyebrow">drender-skill · Component Gallery</span>
+      <span class="dr-status dr-status-blue">单文件 · 离线可用</span>
+    </div>
+    <h1>数据报告组件库，从结论到证据都能回查</h1>
+    <p class="dr-deck">一页可以直接打开的组件图鉴：指标卡先给判断，SQL 证据卡把图、明细和取数放在同一张卡里，数据排查树在 AntV G6 画布上呈现下钻与剪枝。所有样式、运行时与数据都已内嵌。</p>
+    <ul class="dr-hero-meta">
+      <li><strong>形态</strong> skill + HTML 自定义元素</li>
+      <li><strong>可视化</strong> AntV G2 5.4.8</li>
+      <li><strong>排查画布</strong> AntV G6 5.1.1</li>
+      <li><strong>数据性质</strong> 合成演示</li>
+    </ul>
+  </header>
+
+  <!-- 01 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-kpi">
+    <div class="dr-section-head">
+      <span class="dr-section-num">01</span>
+      <div>
+        <h2 class="dr-section-title">指标卡 · 先给结论</h2>
+        <p class="dr-section-desc">一个核心数字，加上趋势、基线、单位与口径。颜色有语义：红色代表恶化，绿色代表良好或根因侧的关键证据，蓝色代表中性高亮。</p>
+      </div>
+    </div>
+    <div class="dr-kpi-grid">
+      <article class="dr-kpi is-alert">
+        <h3 class="dr-kpi-label">支付转化率 · 10:00–10:30</h3>
+        <p class="dr-kpi-value is-red">58.7%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-red">↓ 28.4%</span><span>较基线 <strong>82.0%</strong></span></div>
+        <p class="dr-kpi-note">10:00–10:30 窗口均值相对降幅。</p>
+      </article>
+      <article class="dr-kpi is-alert">
+        <h3 class="dr-kpi-label">三方收单回调断连率</h3>
+        <p class="dr-kpi-value is-red">64.2%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-red">↑ 63.1pp</span><span>基线 <strong>1.1%</strong></span></div>
+        <p class="dr-kpi-note">ApplePay 通道，证书失效后陡升。</p>
+      </article>
+      <article class="dr-kpi is-good">
+        <h3 class="dr-kpi-label">根因解释度</h3>
+        <p class="dr-kpi-value is-green">96%</p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-green">主因</span><span>可归因于证书过期</span></div>
+        <p class="dr-kpi-note">剩余 4% 建议人工复核。</p>
+      </article>
+      <article class="dr-kpi">
+        <h3 class="dr-kpi-label">已剪枝分支</h3>
+        <p class="dr-kpi-value is-blue">4<span class="dr-unit">条分支</span></p>
+        <div class="dr-kpi-foot"><span class="dr-delta dr-delta-gray">已排除</span><span>埋点 · 版本 · 网络 · 风控</span></div>
+        <p class="dr-kpi-note">每条分支保留核心数据与剪枝结论。</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 02 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-findings">
+    <div class="dr-section-head">
+      <span class="dr-section-num">02</span>
+      <div>
+        <h2 class="dr-section-title">发现列表、标注框与状态徽标</h2>
+        <p class="dr-section-desc">结论按重要性编号，每条都指向证据锚点；标注框用于突出根因、提示口径或声明解读边界；状态徽标可以放进任何列表与表格。</p>
+      </div>
+    </div>
+    <ol class="dr-findings">
+      <li class="dr-finding is-green">
+        <span class="dr-finding-num">01</span>
+        <div class="dr-finding-body">
+          <h3 class="dr-finding-title">根因：三方收单证书过期，ApplePay 回调大面积断连</h3>
+          <p class="dr-finding-text">证书于 09:58 失效，回调断连率从基线 1.1% 升至 64.2%，解释 96% 的转化跌幅。建议立即续签或切换备用证书，并处理挂起订单。</p>
+          <div class="dr-finding-evidence"><span class="dr-evidence-label">证据</span><a class="dr-evidence-link" href="#gallery-sql">Channel timeout</a><a class="dr-evidence-link" href="#gallery-triage">排查树 · 根因块</a></div>
+        </div>
+      </li>
+      <li class="dr-finding">
+        <span class="dr-finding-num">02</span>
+        <div class="dr-finding-body">
+          <h3 class="dr-finding-title">影响集中在 ApplePay 通道，其他通道基本正常</h3>
+          <p class="dr-finding-text">支付超时率按通道拆分后，ApplePay 为 64.2%，其余通道均低于 2.5%。问题不在全局支付网关，而在单一收单通道的回调链路。</p>
+          <div class="dr-finding-evidence"><span class="dr-evidence-label">证据</span><a class="dr-evidence-link" href="#gallery-sql">各收单通道支付超时率</a></div>
+        </div>
+      </li>
+      <li class="dr-finding is-gray">
+        <span class="dr-finding-num">03</span>
+        <div class="dr-finding-body">
+          <h3 class="dr-finding-title">埋点、版本、网络、风控四条分支已剪枝</h3>
+          <p class="dr-finding-text">每条被排除的分支都保留了核心数据：上报量波动 -0.8%、各 iOS 版本普跌、Wi-Fi 与 5G 无差异、风控实际误杀仅占总单量 0.8%。</p>
+          <div class="dr-finding-evidence"><span class="dr-evidence-label">证据</span><a class="dr-evidence-link" href="#gallery-triage">数据排查树</a></div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="dr-grid-2" style="margin-top:16px">
+      <div class="dr-callout is-blue">
+        <div class="dr-callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.6" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.6v5.2M12 7.3v.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+        <div class="dr-callout-body">
+          <div class="dr-callout-label">读数提示</div>
+          <h3 class="dr-callout-title">先对齐口径，再比较高低</h3>
+          <p class="dr-callout-text">先看基线与时区，再看差异。百分比变化与百分点变化是两件事：本例相对降幅 28.4%，较基线下降 23.3 个百分点。</p>
+        </div>
+      </div>
+      <div class="dr-callout is-amber">
+        <div class="dr-callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6 21 19.2H3L12 3.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.4v4.3M12 16.4v.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+        <div class="dr-callout-body">
+          <div class="dr-callout-label">解读边界</div>
+          <h3 class="dr-callout-title">解释度 96% 不等于因果已证毕</h3>
+          <p class="dr-callout-text">排查树给出的是当前证据下最可能的根因。剩余 4% 的跌幅建议抽样复核，并在修复后观察断连率与转化率是否同步恢复。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-sql-wrap">
+    <div class="dr-section-head">
+      <span class="dr-section-num">03</span>
+      <div>
+        <h2 class="dr-section-title">SQL 证据卡 · 一张卡里完成三方复核</h2>
+        <p class="dr-section-desc"><code>&lt;dr-sql&gt;</code> 用页签区分「可视化 / 数据 / SQL」：图上看到的、表里列出的、SQL 取的是同一份数据快照。底部 <code>notes</code> 可选，用来写口径、读数与边界声明。</p>
+      </div>
+    </div>
+
+    <dr-sql id="gallery-sql">
+    <script type="application/json">
+    {
+      "kicker": "变体 · 无底部备注",
+      "title": "各收单通道支付超时率",
+      "subtitle": "ApplePay 通道超时率达到 64.2%，其余通道均低于 2.5%：问题收敛到单一收单通道。",
+      "visualization": {
+        "type": "column",
+        "x": "channel",
+        "y": "timeout_rate",
+        "valueFormat": { "style": "percent", "decimals": 1 },
+        "yDomain": [0, 0.72],
+        "height": 300,
+        "color": "#2563EB"
+      },
+      "data": {
+        "dataset": "dws_pay_channel_health",
+        "updatedAt": "2026-10-16 11:05",
+        "columns": [
+          { "key": "channel", "label": "收单通道", "format": { "style": "text" } },
+          { "key": "timeout_rate", "label": "支付超时率", "format": { "style": "percent", "decimals": 1 } },
+          { "key": "baseline_rate", "label": "基线超时率", "format": { "style": "percent", "decimals": 1 } }
+        ],
+        "rows": [
+          { "channel": "ApplePay", "timeout_rate": 0.642, "baseline_rate": 0.011 },
+          { "channel": "云闪付", "timeout_rate": 0.021, "baseline_rate": 0.014 },
+          { "channel": "银行卡快捷", "timeout_rate": 0.018, "baseline_rate": 0.012 },
+          { "channel": "微信支付", "timeout_rate": 0.014, "baseline_rate": 0.010 },
+          { "channel": "余额支付", "timeout_rate": 0.009, "baseline_rate": 0.008 }
+        ]
+      },
+      "sql": {
+        "dialect": "mysql",
+        "label": "源端取数 SQL · dws_pay_channel_health",
+        "code": "-- 变体：未声明 notes，底部备注区不渲染\nSELECT\n  acquirer_channel AS channel,\n  ROUND(SUM(timeout_cnt) / NULLIF(SUM(pay_cnt), 0), 4) AS timeout_rate,\n  ROUND(AVG(baseline_timeout_rate), 4) AS baseline_rate\nFROM dws_pay_channel_health\nWHERE dt = '2026-10-16'\n  AND stat_minute BETWEEN '10:00' AND '10:30'\nGROUP BY 1\nORDER BY timeout_rate DESC;"
+      }
+    }
+    </script>
+    </dr-sql>
+    <p class="dr-section-desc" style="margin-top:10px;font-size:12.5px">上面这张卡故意没有声明 <code>notes</code>，底部备注区不会渲染；需要备注时传入字符串数组或带 <code>label / tone</code> 的对象数组，效果见报告示例。</p>
+  </section>
+
+  <!-- 04 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-triage-wrap">
+    <div class="dr-section-head">
+      <span class="dr-section-num">04</span>
+      <div>
+        <h2 class="dr-section-title">数据排查树 · AntV G6 画布</h2>
+        <p class="dr-section-desc"><code>&lt;dr-triage&gt;</code> 把排查过程画成可交互的树：中间层级只用缩进线和标题带过，叶子节点落成卡片，固定展示名称、核心数据与剪枝状态。整棵树由 AntV G6 在 Canvas 上绘制，文字摘要同步给读屏器。</p>
+      </div>
+    </div>
+    <dr-triage id="gallery-triage">
+    <script type="application/json">
+    {
+      "title": "数据排查树 · 叶子节点块视图",
+      "subtitle": "支付转化率骤降 (-28.4%) · 缩进脉络 + 叶子块展示 (name / 核心数据 / 剪枝状态)",
+      "caption": "设计亮点：中间层级只用缩进线+标题带过，只在“叶子节点”落块呈现 name、核心数据与是否剪枝，主次分明且不占多余空间。",
+      "root": {
+        "id": "root",
+        "label": "L0 · 支付转化率骤降",
+        "delta": "10:00~10:30 环比 -28.4%",
+        "status": "active",
+        "children": [
+          {
+            "id": "tracking",
+            "label": "上游埋点采集延迟",
+            "status": "pruned",
+            "core": "事件上报量 12.4w（基线 12.5w，波动 -0.8%）",
+            "verdict": "采集链路正常"
+          },
+          {
+            "id": "dimension",
+            "label": "L1 · 端与渠道维度拆解",
+            "summary": "iOS -46.2% · 未剪枝(下钻中)",
+            "status": "active",
+            "children": [
+              {
+                "id": "ios-version",
+                "label": "iOS App 版本兼容性",
+                "status": "pruned",
+                "core": "v4.12 跌幅 -45.8% vs 历史版本 -46.5%",
+                "verdict": "各版本普跌，排除单版本缺陷"
+              },
+              {
+                "id": "gateway",
+                "label": "L2 · 支付网关接口状态",
+                "summary": "504 占比 19.0% · 未剪枝(下钻中)",
+                "status": "active",
+                "children": [
+                  {
+                    "id": "network",
+                    "label": "运营商网络波动",
+                    "status": "pruned",
+                    "core": "Wi-Fi 超时 18.7% vs 5G 超时 19.3%",
+                    "verdict": "网络环境无差异，排除运营商因素"
+                  },
+                  {
+                    "id": "acquirer",
+                    "label": "L3 · 收单通道分流比",
+                    "summary": "ApplePay 超时 64.2% · 已定位 L4",
+                    "status": "active",
+                    "children": [
+                      {
+                        "id": "certificate",
+                        "label": "三方收单证书过期（09:58 失效）",
+                        "status": "root-cause",
+                        "core": "回调断连率 64.2%（基线 1.1%）· 解释 96% 跌幅",
+                        "verdict": "未剪枝（保留主因） · 建议：立即续签/切备用证书"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "risk",
+            "label": "L1 · 支付方式与风控策略",
+            "status": "pruned",
+            "summary": "经 L2 风控规则下钻至 L3 核验后已剪枝",
+            "children": [
+              {
+                "id": "risk-false-positive",
+                "label": "L3 · 风控误杀量核算",
+                "status": "pruned",
+                "core": "风控拦截微升 3.0%，但实际误杀仅占总单量 0.8%",
+                "verdict": "非主因，分支已收口"
+              }
+            ]
+          }
+        ]
+      }
+    }
+    </script>
+    </dr-triage>
+  </section>
+
+  <!-- 05 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-charts-tables">
+    <div class="dr-section-head">
+      <span class="dr-section-num">05</span>
+      <div>
+        <h2 class="dr-section-title">独立图表与可排序数据表</h2>
+        <p class="dr-section-desc">不需要 SQL 页签时，用 <code>&lt;dr-chart&gt;</code> 或 <code>&lt;dr-table&gt;</code> 单独成卡。两者与证据卡共用同一套设计 token 和数值格式。</p>
+      </div>
+    </div>
+    <div class="dr-grid-2">
+      <dr-chart>
+      <script type="application/json">
+      {
+        "kicker": "dr-chart · AntV G2",
+        "title": "支付渠道发起量结构",
+        "subtitle": "按发起支付订单数拆分（合成演示）。",
+        "visualization": {
+          "type": "donut",
+          "x": "channel",
+          "y": "share",
+          "valueFormat": { "style": "percent", "decimals": 0 },
+          "height": 320
+        },
+        "data": {
+          "rows": [
+            { "channel": "支付宝", "share": 0.34 },
+            { "channel": "微信支付", "share": 0.28 },
+            { "channel": "ApplePay", "share": 0.18 },
+            { "channel": "银行卡快捷", "share": 0.12 },
+            { "channel": "其他", "share": 0.08 }
+          ]
+        },
+        "caption": "环形图适合表示构成占比；比较大小或看趋势时优先柱形图或折线图。"
+      }
+      </script>
+      </dr-chart>
+      <dr-table>
+      <script type="application/json">
+      {
+        "kicker": "dr-table · 可排序",
+        "title": "收单通道巡检结果",
+        "subtitle": "状态徽标由列配置的 badges 映射渲染。",
+        "dataset": "dws_pay_channel_health",
+        "updatedAt": "2026-10-16 11:05",
+        "columns": [
+          { "key": "channel", "label": "收单通道", "format": { "style": "text" } },
+          { "key": "status", "label": "状态", "badges": { "异常": "red", "观察": "amber", "正常": "green" } },
+          { "key": "timeout_rate", "label": "支付超时率", "format": { "style": "percent", "decimals": 1 } },
+          { "key": "disconnect_rate", "label": "回调断连率", "format": { "style": "percent", "decimals": 1 } }
+        ],
+        "rows": [
+          { "channel": "ApplePay", "status": "异常", "timeout_rate": 0.642, "disconnect_rate": 0.642 },
+          { "channel": "云闪付", "status": "观察", "timeout_rate": 0.021, "disconnect_rate": 0.012 },
+          { "channel": "银行卡快捷", "status": "正常", "timeout_rate": 0.018, "disconnect_rate": 0.015 },
+          { "channel": "微信支付", "status": "正常", "timeout_rate": 0.014, "disconnect_rate": 0.011 },
+          { "channel": "余额支付", "status": "正常", "timeout_rate": 0.009, "disconnect_rate": 0.006 }
+        ],
+        "maxHeight": 340,
+        "notes": [
+          { "tone": "source", "label": "来源", "text": "dws_pay_channel_health · 2026-10-16 11:05 快照（合成演示）。" }
+        ]
+      }
+      </script>
+      </dr-table>
+    </div>
+  </section>
+
+  <!-- 06 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-review">
+    <div class="dr-section-head">
+      <span class="dr-section-num">06</span>
+      <div>
+        <h2 class="dr-section-title">口径定义与质量检查</h2>
+        <p class="dr-section-desc">把「怎么算」和「检查过什么」也当作组件：口径卡片固定公式、解释与来源；质量清单用通过 / 待复核 / 演示三类状态说明证据的可靠程度。</p>
+      </div>
+    </div>
+    <dl class="dr-defs">
+      <div class="dr-def">
+        <dt>支付转化率</dt>
+        <dd><span class="dr-def-formula">支付成功订单数 ÷ 发起支付订单数</span></dd>
+        <dd>按 5 分钟粒度聚合；窗口均值 58.7%，基线 82.0%。</dd>
+        <dd class="dr-def-source">来源：dwd_pay_order（演示口径）</dd>
+      </div>
+      <div class="dr-def">
+        <dt>支付超时率</dt>
+        <dd><span class="dr-def-formula">超时订单数 ÷ 发起支付订单数</span></dd>
+        <dd>按收单通道统计；ApplePay 为 64.2%，其余通道低于 2.5%。</dd>
+        <dd class="dr-def-source">来源：dws_pay_channel_health（演示口径）</dd>
+      </div>
+      <div class="dr-def">
+        <dt>根因解释度</dt>
+        <dd><span class="dr-def-formula">断连导致的失败增量 ÷ 总失败增量</span></dd>
+        <dd>衡量断连对跌幅的贡献占比；本页估计为 96%。</dd>
+        <dd class="dr-def-source">来源：基于通道断连率与失败增量的估算</dd>
+      </div>
+    </dl>
+    <ul class="dr-checks" style="margin-top:16px">
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
+        <div class="dr-check-body"><div class="dr-check-title">图表、数据、SQL 同源</div><div class="dr-check-detail">证据卡三个页签读取同一份数据快照，可视化与表格共用数值格式。</div></div>
+        <span class="dr-check-metric">3 视图一致</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
+        <div class="dr-check-body"><div class="dr-check-title">渲染后无外部资源依赖</div><div class="dr-check-detail">样式、AntV 运行时、数据与图片全部内嵌，断网、本地双击即可打开。</div></div>
+        <span class="dr-check-metric">0 外部请求</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-amber"><span class="dr-badge-dot"></span>待复核</span>
+        <div class="dr-check-body"><div class="dr-check-title">归因解释度不是 100%</div><div class="dr-check-detail">建议人工抽检剩余 4% 的失败订单，确认是否还有次要原因。</div></div>
+        <span class="dr-check-metric">96%</span>
+      </li>
+      <li class="dr-check">
+        <span class="dr-badge dr-badge-neutral"><span class="dr-badge-dot"></span>演示</span>
+        <div class="dr-check-body"><div class="dr-check-title">数据性质声明</div><div class="dr-check-detail">本页所有数值、SQL 与排查结论均为合成演示，不代表真实业务表现。</div></div>
+        <span class="dr-check-metric">合成数据</span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 07 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-metrics">
+    <div class="dr-section-head">
+      <span class="dr-section-num">07</span>
+      <div>
+        <h2 class="dr-section-title">指标注册表、Token、JSON 指标卡与发现卡</h2>
+        <p class="dr-section-desc">旧 drender 的指标“一次声明、多处引用”在这里变成页面顶部的 <code>data-dr-metrics</code> JSON 注册表；<code>&lt;dr-metric&gt;</code>、<code>&lt;dr-kpi&gt;</code>、<code>&lt;dr-findings&gt;</code>、<code>&lt;dr-provenance&gt;</code> 以及 T8 / Infographic 的 <code>{{metric_id}}</code> token 共用同一份值、格式、单位与涨跌方向。</p>
+      </div>
+    </div>
+    <div class="dr-card dr-card-pad" style="margin-bottom:16px">
+      <p class="dr-prose" style="margin:0">正文内联示例：10 月营收 <dr-metric ref="revenue_total"></dr-metric>，华东占比 <dr-metric ref="share_east"></dr-metric>，支付转化率 <dr-metric ref="conversion_rate" with-unit></dr-metric>。数字只来自注册表，正文不重复写值。</p>
+    </div>
+    <dr-kpi>
+    <script type="application/json">
+    {
+      "kicker": "dr-kpi · JSON 指标卡",
+      "title": "从注册表或字面值生成指标卡",
+      "subtitle": "带涨跌方向配色、周期与迷你趋势；既支持 metricRef，也支持直接写 value。",
+      "items": [
+        { "metricRef": "revenue_total", "spark": [86, 94, 102, 110, 122, 138], "sparkTitle": "近 6 个月营收趋势", "note": "含 mini sparkline；金额紧凑格式沿用注册表定义。" },
+        { "metricRef": "share_east", "note": "涨跌按 percentage-points 格式化：+2.1pp。" },
+        { "label": "支付转化率", "value": 0.587, "format": "percent", "change": -0.284, "changeFormat": "percent", "period": "环比", "goodDirection": "up", "note": "下降 28.4% 标记为负向。" },
+        { "label": "单均金额", "value": 168.4, "format": "currency", "currency": "CNY", "decimals": 2, "spark": [152, 158, 156, 163, 166, 168.4], "note": "字面值 + currency 格式。" }
+      ]
+    }
+    </script>
+    </dr-kpi>
+
+    <div style="margin-top:16px">
+      <dr-findings>
+      <script type="application/json">
+      {
+        "kicker": "dr-findings · JSON 发现卡",
+        "title": "发现卡：四种严重程度、指标引用与证据锚点",
+        "items": [
+          { "severity": "risk", "title": "证书过期是本次转化率骤降的主因", "metricRef": "conversion_rate", "detail": "根因解释度 96%，ApplePay 回调断连率在 09:58 后升至 64.2%，与转化率跌破基线的时间吻合。", "action": "立即续签证书或切换备用证书，并处理挂起订单", "owner": "支付平台组", "evidence": [{ "id": "gallery-triage", "label": "排查树 · 根因块" }, { "id": "gallery-sql", "label": "通道超时证据" }] },
+          { "severity": "opportunity", "title": "华东仍是最大增长引擎", "detail": "10 月营收 {{revenue_total}}，华东占比 {{share_east}}，环比提升 2.1 个百分点。继续加码华东的会员复购与本地化投放。", "action": "复盘华东高复购客群的运营动作", "owner": "增长运营组", "evidence": ["gallery-ranking"] },
+          { "severity": "positive", "title": "营收与转化率的口径已在多个组件中对齐", "metricRef": "revenue_total", "detail": "指标注册表同时驱动正文 token、指标卡、发现卡与口径附录，避免同一个数字出现多个版本。" },
+          { "severity": "info", "title": "本页为组件图鉴，所有数值均为合成演示", "detail": "图鉴用于展示组件能力与排版，不代表真实经营结论；接入真实数据时请替换注册表与各组件的 data.rows。" }
+        ]
+      }
+      </script>
+      </dr-findings>
+    </div>
+  </section>
+
+  <!-- 08 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-legacy-data">
+    <div class="dr-section-head">
+      <span class="dr-section-num">08</span>
+      <div>
+        <h2 class="dr-section-title">排名、交叉表、口径附录与数据质量</h2>
+        <p class="dr-section-desc">这些是旧 drender 的 JSON 数据组件：排行榜自动计算占比，交叉表按行、列、值字段聚合，口径附录读取指标注册表，数据质量从行快照实时统计行数、列数和缺失值。</p>
+      </div>
+    </div>
+    <div class="dr-grid-2" style="align-items:start">
+      <dr-ranking id="gallery-ranking">
+      <script type="application/json">
+      {
+        "kicker": "dr-ranking · 排行榜",
+        "title": "区域营收排行 Top 5",
+        "subtitle": "按 10 月营收降序，柱长相对第一名，右侧为占全部区域营收的比例。",
+        "x": "region", "y": "revenue", "format": "currency", "compact": true, "decimals": 1, "limit": 5, "share": true,
+        "data": {
+          "rows": [
+            { "region": "华东", "revenue": 480000 },
+            { "region": "华南", "revenue": 336000 },
+            { "region": "华北", "revenue": 268000 },
+            { "region": "西南", "revenue": 172000 },
+            { "region": "其他", "revenue": 124000 }
+          ]
+        }
+      }
+      </script>
+      </dr-ranking>
+
+      <dr-pivot>
+      <script type="application/json">
+      {
+        "kicker": "dr-pivot · 交叉表",
+        "title": "区域 × 月份营收",
+        "subtitle": "agg=sum，显示行合计与列合计；合计列使用蓝色高亮。",
+        "rows": "region", "columns": "month", "value": "revenue", "agg": "sum",
+        "format": "currency", "compact": true, "decimals": 1, "rowTotal": true, "columnTotal": true,
+        "rowsLabel": "区域", "columnsLabel": "月份",
+        "data": {
+          "rows": [
+            { "region": "华东", "month": "8 月", "revenue": 390000 }, { "region": "华东", "month": "9 月", "revenue": 430000 }, { "region": "华东", "month": "10 月", "revenue": 480000 },
+            { "region": "华南", "month": "8 月", "revenue": 250000 }, { "region": "华南", "month": "9 月", "revenue": 290000 }, { "region": "华南", "month": "10 月", "revenue": 336000 },
+            { "region": "华北", "month": "8 月", "revenue": 205000 }, { "region": "华北", "month": "9 月", "revenue": 230000 }, { "region": "华北", "month": "10 月", "revenue": 268000 }
+          ]
+        }
+      }
+      </script>
+      </dr-pivot>
+    </div>
+
+    <div style="margin-top:16px">
+      <dr-quality>
+      <script type="application/json">
+      {
+        "kicker": "dr-quality · 数据质量",
+        "title": "数据集健康检查（从行快照自动统计）",
+        "subtitle": "行数、列数与各列缺失值数量由组件实时计算；绿色细条表示非缺失单元格比例。",
+        "notes": ["缺失值按 null、undefined 与空字符串统计，最多列出缺失最多的 4 列。", "省略 datasets 时不渲染卡片；这里两个数据集均为合成演示。"],
+        "datasets": [
+          { "id": "dwd_pay_order", "source": "交易库订单明细（演示）", "updatedAt": "2026-10-16 11:05", "rows": [
+            { "order_id": "O1001", "region": "华东", "channel": "ApplePay", "amount": 198.0, "coupon": "CP12" },
+            { "order_id": "O1002", "region": "华南", "channel": "微信支付", "amount": 86.5, "coupon": null },
+            { "order_id": "O1003", "region": "华北", "channel": "ApplePay", "amount": 268.0, "coupon": "" },
+            { "order_id": "O1004", "region": "华东", "channel": "支付宝", "amount": 142.0, "coupon": "CP07" },
+            { "order_id": "O1005", "region": "西南", "channel": "微信支付", "amount": 59.9, "coupon": null },
+            { "order_id": "O1006", "region": "华东", "channel": "ApplePay", "amount": 328.0, "coupon": "CP12" }
+          ] },
+          { "id": "dws_pay_conversion_minute", "source": "支付转化分时汇总（演示）", "updatedAt": "2026-10-16 11:05", "rows": [
+            { "minute": "09:55", "conversion_rate": 0.821, "baseline_rate": 0.821 },
+            { "minute": "10:00", "conversion_rate": 0.706, "baseline_rate": 0.822 },
+            { "minute": "10:05", "conversion_rate": 0.630, "baseline_rate": 0.819 },
+            { "minute": "10:10", "conversion_rate": 0.589, "baseline_rate": 0.820 },
+            { "minute": "10:15", "conversion_rate": 0.572, "baseline_rate": 0.820 }
+          ] }
+        ]
+      }
+      </script>
+      </dr-quality>
+    </div>
+
+    <div style="margin-top:16px">
+      <dr-provenance>
+      <script type="application/json">
+      {
+        "kicker": "dr-provenance · 口径附录",
+        "title": "指标口径附录（读取 data-dr-metrics 注册表）",
+        "items": ["revenue_total", "share_east", "conversion_rate"]
+      }
+      </script>
+      </dr-provenance>
+    </div>
+  </section>
+
+  <!-- 09 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-echarts">
+    <div class="dr-section-head">
+      <span class="dr-section-num">09</span>
+      <div>
+        <h2 class="dr-section-title">扩展图表：从旧 drender 迁移的 11 种 ECharts 图形</h2>
+        <p class="dr-section-desc">基础折线、面积、柱形、条形、饼图/环形、散点继续用 AntV G2；漏斗、组合、瀑布、K 线、箱线、热力、桑基、矩形树图、雷达、仪表、地图由 Apache ECharts 6 渲染。引擎按图表类型自动选择，ECharts 运行时只在用到这些类型时内联。全部为合成演示数据。</p>
+      </div>
+    </div>
+    <div class="dr-grid-2" style="align-items:start">
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "funnel · 漏斗", "title": "支付转化漏斗", "subtitle": "sort=none 保留业务阶段顺序。", "visualization": { "type": "funnel", "x": "stage", "y": "users", "sort": "none", "valueFormat": { "style": "integer" }, "height": 280 }, "data": { "rows": [{ "stage": "发起支付", "users": 10000 }, { "stage": "收银台打开", "users": 8200 }, { "stage": "提交订单", "users": 6100 }, { "stage": "支付成功", "users": 5870 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "combo · 双轴组合", "title": "营收与华东占比", "subtitle": "柱形走左轴（金额），折线走右轴（百分比）。", "visualization": { "type": "combo", "x": "month", "height": 300, "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "series": [{ "field": "revenue", "type": "bar", "axis": 0, "name": "月度营收" }, { "field": "share_east", "type": "line", "axis": 1, "name": "华东占比", "format": "percent", "decimals": 1 }] }, "data": { "rows": [{ "month": "8 月", "revenue": 980000, "share_east": 0.324 }, { "month": "9 月", "revenue": 1120000, "share_east": 0.331 }, { "month": "10 月", "revenue": 1380000, "share_east": 0.348 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "waterfall · 瀑布图", "title": "营收桥：9 月 → 10 月", "subtitle": "绿色为增量，红色为减量，蓝色为合计柱。", "visualization": { "type": "waterfall", "x": "item", "y": "delta", "totalField": "is_total", "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "height": 310 }, "data": { "rows": [{ "item": "9 月营收", "delta": 1120000, "is_total": true }, { "item": "新客增量", "delta": 160000 }, { "item": "复购提升", "delta": 95000 }, { "item": "价格优化", "delta": 30000 }, { "item": "退款增加", "delta": -25000 }, { "item": "10 月营收", "delta": 0, "is_total": true }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "candlestick · K 线", "title": "收盘价走势（示例行情）", "subtitle": "可选 volume 字段生成成交量副图与缩放条；红涨绿跌。", "visualization": { "type": "candlestick", "x": "trade_date", "open": "open", "high": "high", "low": "low", "close": "close", "volume": "volume", "valueFormat": { "style": "fixed", "decimals": 2 }, "height": 330 }, "data": { "rows": [{ "trade_date": "10-09", "open": 168.2, "high": 171.0, "low": 167.5, "close": 170.4, "volume": 182000 }, { "trade_date": "10-12", "open": 170.5, "high": 172.4, "low": 169.1, "close": 171.2, "volume": 165000 }, { "trade_date": "10-13", "open": 171.0, "high": 171.8, "low": 167.8, "close": 168.3, "volume": 203000 }, { "trade_date": "10-14", "open": 168.0, "high": 169.5, "low": 165.2, "close": 166.1, "volume": 228000 }, { "trade_date": "10-15", "open": 166.4, "high": 170.8, "low": 166.0, "close": 170.2, "volume": 241000 }, { "trade_date": "10-16", "open": 170.6, "high": 174.5, "low": 170.1, "close": 173.8, "volume": 296000 }, { "trade_date": "10-19", "open": 174.0, "high": 175.2, "low": 171.3, "close": 172.0, "volume": 211000 }, { "trade_date": "10-20", "open": 172.2, "high": 174.9, "low": 171.8, "close": 174.1, "volume": 189000 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "boxplot · 箱线图", "title": "各品类客单价分布", "subtitle": "输入原始观测，渲染端计算 P5 / P25 / P50 / P75 / P95。", "visualization": { "type": "boxplot", "x": "category", "y": "amount", "valueFormat": { "style": "currency", "currency": "CNY", "decimals": 0 }, "height": 290 }, "data": { "rows": [{ "category": "生鲜", "amount": 68 }, { "category": "生鲜", "amount": 72 }, { "category": "生鲜", "amount": 75 }, { "category": "生鲜", "amount": 79 }, { "category": "生鲜", "amount": 82 }, { "category": "生鲜", "amount": 88 }, { "category": "生鲜", "amount": 95 }, { "category": "生鲜", "amount": 120 }, { "category": "数码", "amount": 320 }, { "category": "数码", "amount": 360 }, { "category": "数码", "amount": 390 }, { "category": "数码", "amount": 420 }, { "category": "数码", "amount": 450 }, { "category": "数码", "amount": 480 }, { "category": "数码", "amount": 520 }, { "category": "数码", "amount": 610 }, { "category": "家居", "amount": 180 }, { "category": "家居", "amount": 205 }, { "category": "家居", "amount": 220 }, { "category": "家居", "amount": 240 }, { "category": "家居", "amount": 260 }, { "category": "家居", "amount": 285 }, { "category": "家居", "amount": 310 }, { "category": "家居", "amount": 360 }, { "category": "服饰", "amount": 150 }, { "category": "服饰", "amount": 170 }, { "category": "服饰", "amount": 185 }, { "category": "服饰", "amount": 200 }, { "category": "服饰", "amount": 215 }, { "category": "服饰", "amount": 230 }, { "category": "服饰", "amount": 260 }, { "category": "服饰", "amount": 320 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "heatmap · 热力图", "title": "区域 × 月份营收热力", "subtitle": "x、y 为分类轴，value 为颜色强度。", "visualization": { "type": "heatmap", "x": "month", "y": "region", "value": "revenue", "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "height": 300 }, "data": { "rows": [{ "region": "华东", "month": "6 月", "revenue": 360000 }, { "region": "华东", "month": "7 月", "revenue": 380000 }, { "region": "华东", "month": "8 月", "revenue": 395000 }, { "region": "华东", "month": "9 月", "revenue": 430000 }, { "region": "华东", "month": "10 月", "revenue": 480000 }, { "region": "华南", "month": "6 月", "revenue": 250000 }, { "region": "华南", "month": "7 月", "revenue": 265000 }, { "region": "华南", "month": "8 月", "revenue": 280000 }, { "region": "华南", "month": "9 月", "revenue": 300000 }, { "region": "华南", "month": "10 月", "revenue": 336000 }, { "region": "华北", "month": "6 月", "revenue": 205000 }, { "region": "华北", "month": "7 月", "revenue": 215000 }, { "region": "华北", "month": "8 月", "revenue": 225000 }, { "region": "华北", "month": "9 月", "revenue": 240000 }, { "region": "华北", "month": "10 月", "revenue": 268000 }, { "region": "西南", "month": "6 月", "revenue": 120000 }, { "region": "西南", "month": "7 月", "revenue": 130000 }, { "region": "西南", "month": "8 月", "revenue": 142000 }, { "region": "西南", "month": "9 月", "revenue": 154000 }, { "region": "西南", "month": "10 月", "revenue": 172000 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "sankey · 桑基图", "title": "客群来源 → 区域营收流向", "subtitle": "左列为来源，右列为去向；source / target / y。", "visualization": { "type": "sankey", "source": "source", "target": "target", "y": "amount", "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "height": 300 }, "data": { "rows": [{ "source": "新客", "target": "华东", "amount": 180000 }, { "source": "新客", "target": "华南", "amount": 120000 }, { "source": "新客", "target": "华北", "amount": 80000 }, { "source": "老客", "target": "华东", "amount": 300000 }, { "source": "老客", "target": "华南", "amount": 216000 }, { "source": "老客", "target": "华北", "amount": 188000 }, { "source": "老客", "target": "西南", "amount": 172000 }, { "source": "老客", "target": "其他", "amount": 124000 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "treemap · 矩形树图", "title": "品类营收构成", "subtitle": "用矩形面积表示占比与相对规模。", "visualization": { "type": "treemap", "x": "category", "y": "revenue", "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "height": 300 }, "data": { "rows": [{ "category": "数码", "revenue": 450000 }, { "category": "家居", "revenue": 320000 }, { "category": "生鲜", "revenue": 280000 }, { "category": "服饰", "revenue": 210000 }, { "category": "其他", "revenue": 120000 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "radar · 雷达图", "title": "区域经营指数", "subtitle": "五个维度对比华东与华南，分数为 0–100 示意。", "visualization": { "type": "radar", "x": "dimension", "y": "score", "series": "region", "height": 300 }, "data": { "rows": [{ "dimension": "增长", "region": "华东", "score": 88 }, { "dimension": "转化", "region": "华东", "score": 82 }, { "dimension": "客单", "region": "华东", "score": 76 }, { "dimension": "复购", "region": "华东", "score": 71 }, { "dimension": "履约", "region": "华东", "score": 90 }, { "dimension": "增长", "region": "华南", "score": 79 }, { "dimension": "转化", "region": "华南", "score": 75 }, { "dimension": "客单", "region": "华南", "score": 68 }, { "dimension": "复购", "region": "华南", "score": 80 }, { "dimension": "履约", "region": "华南", "score": 84 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "gauge · 仪表盘", "title": "10 月营收目标完成率", "subtitle": "单值在量程中的位置；min、max 与 valueFormat 可配置。", "visualization": { "type": "gauge", "y": "completion", "min": 0, "max": 1.2, "valueFormat": { "style": "percent", "decimals": 1 }, "height": 270 }, "data": { "rows": [{ "completion": 0.92 }] } }
+      </script>
+      </dr-chart>
+      <dr-chart>
+      <script type="application/json">
+      { "kicker": "map · 地图", "title": "区域营收分布（示意几何）", "subtitle": "三块多边形是内联 GeoJSON 占位，不是真实行政区几何。", "visualization": { "type": "map", "name": "region", "value": "revenue", "valueFormat": { "style": "currency", "compact": true, "decimals": 1 }, "height": 300, "geo": { "type": "FeatureCollection", "features": [{ "type": "Feature", "properties": { "name": "华东" }, "geometry": { "type": "Polygon", "coordinates": [[[0, 4], [2.2, 4], [2.2, 6], [0, 6], [0, 4]]] } }, { "type": "Feature", "properties": { "name": "华南" }, "geometry": { "type": "Polygon", "coordinates": [[[0, 0], [2.2, 0], [2.2, 3.8], [0, 3.8], [0, 0]]] } }, { "type": "Feature", "properties": { "name": "华北" }, "geometry": { "type": "Polygon", "coordinates": [[[2.4, 0], [5, 0], [5, 6], [2.4, 6], [2.4, 0]]] } }] } }, "data": { "rows": [{ "region": "华东", "revenue": 480000 }, { "region": "华南", "revenue": 336000 }, { "region": "华北", "revenue": 268000 }] } }
+      </script>
+      </dr-chart>
+    </div>
+  </section>
+
+  <!-- 10 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-diagrams">
+    <div class="dr-section-head">
+      <span class="dr-section-num">10</span>
+      <div>
+        <h2 class="dr-section-title">说明与图示：代码块、Mermaid、Infographic、T8、Excalidraw</h2>
+        <p class="dr-section-desc">这些是旧 drender 的说明类组件在 HTML 里的对应物。Mermaid、AntV Infographic、AntV T8 的官方运行时会随 skill 内置，并按页面是否使用对应标签按需内联；Excalidraw 场景由轻量只读 SVG 渲染器绘制常见元素。</p>
+      </div>
+    </div>
+
+    <dr-code>
+    <script type="application/json">
+    { "kicker": "dr-code · SQL 代码块", "title": "只读口径复核示例", "language": "sql", "dialect": "sqlite", "caption": "仅供阅读，不在浏览器中执行", "code": "-- 可折叠的独立代码块，支持 SQL 高亮与复制\nSELECT\n  region,\n  SUM(amount) AS revenue,\n  COUNT(*) AS paid_order_count\nFROM order_details\nWHERE status = 'paid'\n  AND paid_at >= '2026-10-01'\nGROUP BY region\nORDER BY revenue DESC;" }
+    </script>
+    </dr-code>
+
+    <div style="margin-top:16px">
+      <dr-mermaid>
+      <script type="application/json">
+      { "kicker": "mermaid · 流程图", "title": "drender-skill 渲染链路", "code": "flowchart LR\n  A[读懂数据问题] --> B[准备行快照]\n  B --> C[选择 HTML 组件]\n  C --> D[compose 内联运行时]\n  D --> E[离线单文件 HTML]\n  E --> F[check 与浏览器验收]" }
+      </script>
+      </dr-mermaid>
+    </div>
+
+    <div class="dr-grid-2" style="margin-top:16px;align-items:start">
+      <dr-infographic>
+      <script type="application/json">
+      { "kicker": "infographic · AntV", "title": "本月三个关键读数", "code": "infographic list-row-simple-horizontal-arrow\ndata\n  lists\n    - label: 10 月营收\n      desc: {{revenue_total}}\n    - label: 华东占比\n      desc: {{share_east}}\n    - label: 支付转化率\n      desc: {{conversion_rate}}" }
+      </script>
+      </dr-infographic>
+
+      <dr-excalidraw>
+      <script type="application/json">
+      {
+        "kicker": "excalidraw · 关系图",
+        "title": "支付转化异常处理链路",
+        "type": "excalidraw",
+        "elements": [
+          { "id": "box1", "type": "rectangle", "x": 0, "y": 30, "width": 150, "height": 64, "strokeColor": "#1D4ED8", "backgroundColor": "#EFF6FF", "fillStyle": "solid", "strokeWidth": 2, "roundness": { "type": 3 } },
+          { "id": "t1", "type": "text", "x": 0, "y": 30, "width": 150, "height": 64, "text": "用户发起支付", "fontSize": 16, "textAlign": "center", "verticalAlign": "middle", "strokeColor": "#1E3A8A" },
+          { "id": "a1", "type": "arrow", "x": 155, "y": 62, "width": 58, "height": 0, "points": [[0, 0], [58, 0]], "strokeColor": "#64748B", "strokeWidth": 2, "endArrowhead": "arrow" },
+          { "id": "box2", "type": "rectangle", "x": 218, "y": 30, "width": 168, "height": 64, "strokeColor": "#B45309", "backgroundColor": "#FFFBEB", "fillStyle": "solid", "strokeWidth": 2, "roundness": { "type": 3 } },
+          { "id": "t2", "type": "text", "x": 218, "y": 30, "width": 168, "height": 64, "text": "回调验签（证书过期）", "fontSize": 16, "textAlign": "center", "verticalAlign": "middle", "strokeColor": "#92400E" },
+          { "id": "a2", "type": "arrow", "x": 391, "y": 62, "width": 58, "height": 0, "points": [[0, 0], [58, 0]], "strokeColor": "#64748B", "strokeWidth": 2, "endArrowhead": "arrow" },
+          { "id": "box3", "type": "rectangle", "x": 454, "y": 30, "width": 160, "height": 64, "strokeColor": "#059669", "backgroundColor": "#ECFDF5", "fillStyle": "solid", "strokeWidth": 2, "roundness": { "type": 3 } },
+          { "id": "t3", "type": "text", "x": 454, "y": 30, "width": 160, "height": 64, "text": "续签 / 切备用通道", "fontSize": 16, "textAlign": "center", "verticalAlign": "middle", "strokeColor": "#065F46" },
+          { "id": "t4", "type": "text", "x": 218, "y": 118, "width": 168, "height": 28, "text": "断连率 64.2%", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "strokeColor": "#DC2626" }
+        ]
+      }
+      </script>
+      </dr-excalidraw>
+    </div>
+
+    <div style="margin-top:16px">
+      <dr-t8>
+      <script type="application/json">
+      { "kicker": "antv-t8 · 叙述文本", "title": "把数字放回句子里", "text": "10 月营收为 [{{revenue_total}}](metric_value)，华东区域贡献占比 [{{share_east}}](ratio_value, assessment=\"positive\")。但支付环节的 [{{conversion_rate}}](ratio_value, assessment=\"negative\") 提醒我们：营收回升的同时，支付成功率的波动值得持续跟踪。" }
+      </script>
+      </dr-t8>
+    </div>
+  </section>
+
+  <!-- 11 ─────────────────────────────────────────────────────────────── -->
+  <section class="dr-section" id="gallery-layout">
+    <div class="dr-section-head">
+      <span class="dr-section-num">11</span>
+      <div>
+        <h2 class="dr-section-title">版面容器：提示条、折叠、2–6 栏分栏与 12 列面板栅格</h2>
+        <p class="dr-section-desc">旧 drender 的 note / warning / success 提示条对应 <code>.dr-alert-note / .dr-alert-warning / .dr-alert-success</code>；折叠用原生 <code>&lt;details class="dr-details"&gt;</code>；并排分栏用 <code>.dr-cols-2</code> 到 <code>.dr-cols-6</code>；仪表盘用 <code>.dr-dashboard</code> + <code>.dr-panel.dr-span-N</code> 的 12 列栅格。左上角三条短横线是 <code>&lt;dr-toc&gt;</code> 悬浮目录，悬停展开、点击固定。</p>
+      </div>
+    </div>
+
+    <div class="dr-stack">
+      <div class="dr-alert dr-alert-note"><span><strong>note · 提示：</strong>本页展示 drender-skill 迁移后的完整组件库，全部数据为合成演示；新增组件都保留离线单文件交付能力。</span></div>
+      <div class="dr-alert dr-alert-warning"><span><strong>warning · 注意：</strong>扩展图表、Mermaid、Infographic 会增加离线 HTML 体积；合成器只在页面实际使用对应标签或图形类型时内联运行时。</span></div>
+      <div class="dr-alert dr-alert-success"><span><strong>success · 完成：</strong>旧 drender 的 13 类 JSON/图示组件、11 种扩展图表与 4 种版面容器均已迁移到 HTML 组件体系。</span></div>
+    </div>
+
+    <details class="dr-details" style="margin-top:16px">
+      <summary>展开查看：迁移后的排查树交互原则</summary>
+      <div class="dr-details-body">
+        <p style="margin:0 0 6px">数据排查树里点击节点只做一件事：<strong>选中</strong>。选中态用蓝色外圈/底色表示，底部读出行同步显示“已选中：节点名（状态）”。</p>
+        <p style="margin:0">“已剪枝”“未剪枝”“根因块”等状态和剪枝结论均来自数据快照，不会因为点击、再次点击或选择别的节点而改变；点击空白处只取消选择。</p>
+      </div>
+    </details>
+
+    <h3 class="dr-col-title" style="margin-top:20px">并排分栏 · 3 栏示例</h3>
+    <div class="dr-cols-3" style="margin-bottom:14px">
+      <div class="dr-col"><div class="dr-col-title">诊断</div><p class="dr-col-text">先给结论与根因，再展开证据链。每个判断后面都能跟一个证据锚点。</p></div>
+      <div class="dr-col"><div class="dr-col-title">证据</div><p class="dr-col-text">SQL 证据卡把可视化、数据明细、源端 SQL 与可选备注放在一张卡里，页签紧贴内容。</p></div>
+      <div class="dr-col"><div class="dr-col-title">行动</div><p class="dr-col-text">写明负责人、下一步动作与待复核边界；剩余不确定性不隐藏。</p></div>
+    </div>
+    <h3 class="dr-col-title" style="margin-top:6px">并排分栏 · 6 栏示例（支持 2 / 3 / 4 / 5 / 6 栏）</h3>
+    <div class="dr-cols-6">
+      <div class="dr-col"><span class="dr-badge dr-badge-blue">KPI</span></div>
+      <div class="dr-col"><span class="dr-badge dr-badge-green">排行</span></div>
+      <div class="dr-col"><span class="dr-badge dr-badge-green">交叉表</span></div>
+      <div class="dr-col"><span class="dr-badge dr-badge-blue">发现卡</span></div>
+      <div class="dr-col"><span class="dr-badge dr-badge-neutral">口径</span></div>
+      <div class="dr-col"><span class="dr-badge dr-badge-amber">质量</span></div>
+    </div>
+
+    <h3 class="dr-col-title" style="margin:22px 0 10px">仪表盘 · 12 列面板栅格</h3>
+    <div class="dr-dashboard" role="group" aria-label="12 列面板栅格示意">
+      <article class="dr-panel dr-span-7">
+        <h4 class="dr-panel-title">营收趋势证明：span 7</h4>
+        <p class="dr-panel-text">7 列宽的主面板适合放趋势、组合图或核心证据卡。下面是迁移后的 <code>&lt;dr-kpi&gt;</code>，说明面板里可以继续嵌套任意组件。</p>
+        <div style="margin-top:10px"><dr-kpi><script type="application/json">{ "items": [{ "metricRef": "revenue_total", "spark": [86, 94, 102, 110, 122, 138] }, { "metricRef": "share_east" }] }</script></dr-kpi></div>
+      </article>
+      <article class="dr-panel dr-span-5">
+        <h4 class="dr-panel-title">核心指标：span 5</h4>
+        <p class="dr-panel-value">¥138.0万</p>
+        <p class="dr-panel-text" style="margin-top:4px">10 月营收，环比 +12.0%。旁边 5 列面板适合放摘要指标、待办或简短结论。</p>
+        <p class="dr-panel-text" style="margin-top:8px"><span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>达成目标</span></p>
+      </article>
+      <article class="dr-panel dr-span-4">
+        <h4 class="dr-panel-title">转化率：span 4</h4>
+        <p class="dr-panel-value" style="color:var(--dr-red)">58.7%</p>
+        <p class="dr-panel-text">环比下降 28.4%，点击排查树可定位根因。</p>
+      </article>
+      <article class="dr-panel dr-span-4">
+        <h4 class="dr-panel-title">华东占比：span 4</h4>
+        <p class="dr-panel-value" style="color:var(--dr-green-dark)">34.8%</p>
+        <p class="dr-panel-text">环比提升 2.1 个百分点，继续作为增长重点。</p>
+      </article>
+      <article class="dr-panel dr-span-4">
+        <h4 class="dr-panel-title">数据质量：span 4</h4>
+        <p class="dr-panel-value">2</p>
+        <p class="dr-panel-text">个演示数据集，6 行订单明细 + 5 行分时汇总。</p>
+      </article>
+    </div>
+  </section>
+
+
+  <footer class="dr-footer-rule">
+    <p><strong>图鉴说明</strong> 本页是 drender-skill 迁移旧 drender 全部组件后的全量图鉴，所有数值、SQL、图示与排查结论均为合成演示。</p>
+    <p>skill + HTML 组件 · 输出为可离线打开的单文件 HTML · AntV G2 / G6 运行时已随文件内嵌。</p>
+  </footer>
+
+</main>
+<!-- drender:runtime -->
+</body>
+</html>

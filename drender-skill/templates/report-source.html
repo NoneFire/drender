@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>在这里写报告标题</title>
+<meta name="description" content="一句话描述这份数据报告回答的问题。">
+<!-- drender:styles -->
+</head>
+<body class="dr-body">
+<main class="dr-page">
+
+  <!-- 报告头部：先给结论，再给证据 -->
+  <header class="dr-hero">
+    <div class="dr-hero-top">
+      <span class="dr-eyebrow">分析主题 · 子主题</span>
+      <!-- 可选状态：dr-status-green / blue / red / amber / neutral -->
+      <span class="dr-status dr-status-neutral">数据截至 2026-01-01</span>
+    </div>
+    <h1>一句话写出这份报告要回答的核心问题</h1>
+    <p class="dr-deck">一到两句话给出答案：发生了什么、为什么、接下来建议做什么。</p>
+    <ul class="dr-hero-meta">
+      <li><strong>分析窗口</strong> 起止时间</li>
+      <li><strong>对比基线</strong> 与什么比较</li>
+      <li><strong>数据快照</strong> 更新时间</li>
+      <li><strong>页面性质</strong> 真实数据或合成演示</li>
+    </ul>
+  </header>
+
+  <!-- 按需复制 components/ 文档里的片段，例如：
+
+  <section class="dr-section" id="summary">
+    <div class="dr-section-head">
+      <span class="dr-section-num">01</span>
+      <div>
+        <h2 class="dr-section-title">先看核心数字</h2>
+        <p class="dr-section-desc">这一节帮读者建立整体印象。</p>
+      </div>
+    </div>
+    <div class="dr-kpi-grid">…指标卡…</div>
+  </section>
+
+  <section class="dr-section" id="evidence">
+    <div class="dr-section-head">
+      <span class="dr-section-num">02</span>
+      <div>
+        <h2 class="dr-section-title">证据与明细</h2>
+        <p class="dr-section-desc">图、表、SQL 同源，可切换复核。</p>
+      </div>
+    </div>
+    <dr-sql id="ev-example">
+    <script type="application/json">
+    { "kicker": "证据 01", "title": "证据标题", "visualization": { "type": "line", "x": "period", "y": "value" }, "data": { "rows": [{ "period": "T1", "value": 10 }] }, "sql": { "dialect": "sql", "code": "SELECT period, value FROM example" } }
+    </script>
+    </dr-sql>
+  </section>
+
+  数据排查页再加入 <dr-triage>，完整结构见 components/triage-tree.md。
+  -->
+
+  <footer class="dr-footer-rule">
+    <p><strong>数据说明</strong> 在这里写数据来源、口径限制与数据性质声明。</p>
+  </footer>
+
+</main>
+<!-- drender:runtime -->
+</body>
+</html>
