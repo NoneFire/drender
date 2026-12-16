@@ -33,7 +33,23 @@
 }
 </script>
 
-  <dr-toc data-title="图鉴目录"></dr-toc>
+  <dr-toc data-title="drender-skill" data-badge="组件图鉴">
+  <script type="application/json">
+  { "items": [
+    { "id": "gallery-kpi", "label": "指标卡" },
+    { "id": "gallery-findings", "label": "发现与标注" },
+    { "id": "gallery-sql-wrap", "label": "SQL 证据" },
+    { "id": "gallery-triage-wrap", "label": "排查图" },
+    { "id": "gallery-charts-tables", "label": "图表与表" },
+    { "id": "gallery-review", "label": "口径与质量" },
+    { "id": "gallery-metrics", "label": "指标数据" },
+    { "id": "gallery-legacy-data", "label": "排行与附录" },
+    { "id": "gallery-echarts", "label": "扩展图表" },
+    { "id": "gallery-diagrams", "label": "图示组件" },
+    { "id": "gallery-layout", "label": "版面容器" }
+  ] }
+  </script>
+  </dr-toc>
 
   <header class="dr-hero">
     <div class="dr-hero-top">
@@ -41,7 +57,7 @@
       <span class="dr-status dr-status-blue">单文件 · 离线可用</span>
     </div>
     <h1>数据报告组件库，从结论到证据都能回查</h1>
-    <p class="dr-deck">一页可以直接打开的组件图鉴：指标卡先给判断，SQL 证据卡把图、明细和取数放在同一张卡里，排查图用缩进推理流呈现下钻与剪枝，点击节点还能在下方查看该节点自己的 SQL、数据、图表与结论。所有样式、运行时与数据都已内嵌。</p>
+    <p class="dr-deck">一页可以直接打开的组件图鉴：指标卡先给判断，SQL 证据卡把图、明细和取数放在同一张卡里，排查图用缩进推理流呈现下钻与剪枝，点击节点即可在详情区查看该节点自己的 SQL、数据、图表与结论。所有样式、运行时与数据都已内嵌。</p>
     <ul class="dr-hero-meta">
       <li><strong>形态</strong> skill + HTML 自定义元素</li>
       <li><strong>可视化</strong> AntV G2 5.4.8</li>
@@ -53,7 +69,6 @@
   <!-- 01 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-kpi">
     <div class="dr-section-head">
-      <span class="dr-section-num">01</span>
       <div>
         <h2 class="dr-section-title">指标卡 · 先给结论</h2>
         <p class="dr-section-desc">一个核心数字，加上趋势、基线、单位与口径。颜色有语义：红色代表恶化，绿色代表良好或根因侧的关键证据，蓝色代表中性高亮。</p>
@@ -90,7 +105,6 @@
   <!-- 02 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-findings">
     <div class="dr-section-head">
-      <span class="dr-section-num">02</span>
       <div>
         <h2 class="dr-section-title">发现列表、标注框与状态徽标</h2>
         <p class="dr-section-desc">结论按重要性编号，每条都指向证据锚点；标注框用于突出根因、提示口径或声明解读边界；状态徽标可以放进任何列表与表格。</p>
@@ -146,7 +160,6 @@
   <!-- 03 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-sql-wrap">
     <div class="dr-section-head">
-      <span class="dr-section-num">03</span>
       <div>
         <h2 class="dr-section-title">SQL 证据卡 · 一张卡里完成三方复核</h2>
         <p class="dr-section-desc"><code>&lt;dr-sql&gt;</code> 用页签区分「可视化 / 数据 / SQL」：图上看到的、表里列出的、SQL 取的是同一份数据快照。底部 <code>notes</code> 可选，用来写口径、读数与边界声明。</p>
@@ -198,7 +211,6 @@
   <!-- 04 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-triage-wrap">
     <div class="dr-section-head">
-      <span class="dr-section-num">04</span>
       <div>
         <h2 class="dr-section-title">数据排查图 · 缩进推理流 + 自定义节点详情</h2>
         <p class="dr-section-desc"><code>&lt;dr-triage&gt;</code> 用缩进推理流排布现象、猜测与根因：每张卡把过程与结论分成独立两行，蓝色命中下钻、淡灰色已剪枝、绿色锁定根因。点击任意节点只会选中它，详情区随即换成该节点的自定义详细证据（本图每个节点都放了一张带 SQL、数据和图表的可切换证据卡）与结论；宽度够时主流程在左、详情在右并排，宽度不足时详情移到下方，文字摘要同步给读屏器。</p>
@@ -1512,7 +1524,6 @@
   <!-- 05 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-charts-tables">
     <div class="dr-section-head">
-      <span class="dr-section-num">05</span>
       <div>
         <h2 class="dr-section-title">独立图表与可排序数据表</h2>
         <p class="dr-section-desc">不需要 SQL 页签时，用 <code>&lt;dr-chart&gt;</code> 或 <code>&lt;dr-table&gt;</code> 单独成卡。两者与证据卡共用同一套设计 token 和数值格式。</p>
@@ -1579,7 +1590,6 @@
   <!-- 06 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-review">
     <div class="dr-section-head">
-      <span class="dr-section-num">06</span>
       <div>
         <h2 class="dr-section-title">口径定义与质量检查</h2>
         <p class="dr-section-desc">把「怎么算」和「检查过什么」也当作组件：口径卡片固定公式、解释与来源；质量清单用通过 / 待复核 / 演示三类状态说明证据的可靠程度。</p>
@@ -1632,7 +1642,6 @@
   <!-- 07 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-metrics">
     <div class="dr-section-head">
-      <span class="dr-section-num">07</span>
       <div>
         <h2 class="dr-section-title">指标注册表、Token、JSON 指标卡与发现卡</h2>
         <p class="dr-section-desc">指标“一次声明、多处引用”由页面顶部的 <code>data-dr-metrics</code> JSON 注册表实现；<code>&lt;dr-metric&gt;</code>、<code>&lt;dr-kpi&gt;</code>、<code>&lt;dr-findings&gt;</code>、<code>&lt;dr-provenance&gt;</code> 以及 T8 / Infographic 的 <code>{{metric_id}}</code> token 共用同一份值、格式、单位与涨跌方向。</p>
@@ -1678,7 +1687,6 @@
   <!-- 08 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-legacy-data">
     <div class="dr-section-head">
-      <span class="dr-section-num">08</span>
       <div>
         <h2 class="dr-section-title">排名、交叉表、口径附录与数据质量</h2>
         <p class="dr-section-desc">这些是 JSON 数据组件：排行榜自动计算占比，交叉表按行、列、值字段聚合，口径附录读取指标注册表，数据质量从行快照实时统计行数、列数和缺失值。</p>
@@ -1772,13 +1780,12 @@
   <!-- 09 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-echarts">
     <div class="dr-section-head">
-      <span class="dr-section-num">09</span>
       <div>
         <h2 class="dr-section-title">扩展图表：11 种 ECharts 图形</h2>
         <p class="dr-section-desc">基础折线、面积、柱形、条形、饼图/环形、散点继续用 AntV G2；漏斗、组合、瀑布、K 线、箱线、热力、桑基、矩形树图、雷达、仪表、地图由 Apache ECharts 6 渲染。引擎按图表类型自动选择，ECharts 运行时只在用到这些类型时内联。全部为合成演示数据。</p>
       </div>
     </div>
-    <div class="dr-grid-2" style="align-items:start">
+    <div class="dr-grid-2 dr-grid-auto" style="align-items:start">
       <dr-chart>
       <script type="application/json">
       { "kicker": "funnel · 漏斗", "title": "支付转化漏斗", "subtitle": "sort=none 保留业务阶段顺序。", "visualization": { "type": "funnel", "x": "stage", "y": "users", "sort": "none", "valueFormat": { "style": "integer" }, "height": 280 }, "data": { "rows": [{ "stage": "发起支付", "users": 10000 }, { "stage": "收银台打开", "users": 8200 }, { "stage": "提交订单", "users": 6100 }, { "stage": "支付成功", "users": 5870 }] } }
@@ -1840,7 +1847,6 @@
   <!-- 10 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-diagrams">
     <div class="dr-section-head">
-      <span class="dr-section-num">10</span>
       <div>
         <h2 class="dr-section-title">说明与图示：代码块、Mermaid、Infographic、T8、Excalidraw</h2>
         <p class="dr-section-desc">说明与图示组件都封装为 HTML 自定义元素。Mermaid、AntV Infographic、AntV T8 的官方运行时会随 skill 内置，并按页面是否使用对应标签按需内联；Excalidraw 场景由轻量只读 SVG 渲染器绘制常见元素。</p>
@@ -1902,10 +1908,9 @@
   <!-- 11 ─────────────────────────────────────────────────────────────── -->
   <section class="dr-section" id="gallery-layout">
     <div class="dr-section-head">
-      <span class="dr-section-num">11</span>
       <div>
         <h2 class="dr-section-title">版面容器：提示条、折叠、2–6 栏分栏与 12 列面板栅格</h2>
-        <p class="dr-section-desc">note / warning / success 提示条对应 <code>.dr-alert-note / .dr-alert-warning / .dr-alert-success</code>；折叠用原生 <code>&lt;details class="dr-details"&gt;</code>；并排分栏用 <code>.dr-cols-2</code> 到 <code>.dr-cols-6</code>；仪表盘用 <code>.dr-dashboard</code> + <code>.dr-panel.dr-span-N</code> 的 12 列栅格。页面右上角的「图鉴目录」由 <code>&lt;dr-toc&gt;</code> 渲染：点击后在文档流内展开多列编号章节，不悬浮、不遮挡正文，再点或按 Esc 收起。</p>
+        <p class="dr-section-desc">note / warning / success 提示条对应 <code>.dr-alert-note / .dr-alert-warning / .dr-alert-success</code>；折叠用原生 <code>&lt;details class="dr-details"&gt;</code>；并排分栏用 <code>.dr-cols-2</code> 到 <code>.dr-cols-6</code>；仪表盘用 <code>.dr-dashboard</code> + <code>.dr-panel.dr-span-N</code> 的 12 列栅格。页面顶部是 <code>&lt;dr-toc&gt;</code> 渲染的粘性标签导航：品牌、徽标与可直接点击的章节标签固定吸顶，随滚动高亮当前章节，窄屏可横向滑动，而不是文档目录弹层。</p>
       </div>
     </div>
 

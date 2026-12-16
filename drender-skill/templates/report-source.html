@@ -11,6 +11,16 @@
 <body class="dr-body">
 <main class="dr-page">
 
+  <!-- 应用式顶部导航：品牌 + 短标签，随滚动吸顶并高亮当前章节；按实际分节调整 items -->
+  <dr-toc data-title="数据分析工作台" data-badge="报告">
+  <script type="application/json">
+  { "items": [
+    { "id": "summary", "label": "概览" },
+    { "id": "evidence", "label": "证据" }
+  ] }
+  </script>
+  </dr-toc>
+
   <!-- 报告头部：先给结论，再给证据 -->
   <header class="dr-hero">
     <div class="dr-hero-top">
@@ -32,7 +42,6 @@
 
   <section class="dr-section" id="summary">
     <div class="dr-section-head">
-      <span class="dr-section-num">01</span>
       <div>
         <h2 class="dr-section-title">先看核心数字</h2>
         <p class="dr-section-desc">这一节帮读者建立整体印象。</p>
@@ -43,7 +52,6 @@
 
   <section class="dr-section" id="evidence">
     <div class="dr-section-head">
-      <span class="dr-section-num">02</span>
       <div>
         <h2 class="dr-section-title">证据与明细</h2>
         <p class="dr-section-desc">图、表、SQL 同源，可切换复核。</p>

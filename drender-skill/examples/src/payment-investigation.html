@@ -11,6 +11,17 @@
 <body class="dr-body">
 <main class="dr-page">
 
+  <dr-toc data-title="支付排查工作台" data-badge="支付增长">
+  <script type="application/json">
+  { "items": [
+    { "id": "summary", "label": "概览" },
+    { "id": "root-cause", "label": "根因证据" },
+    { "id": "investigation", "label": "排查图" },
+    { "id": "review", "label": "口径与质量" }
+  ] }
+  </script>
+  </dr-toc>
+
   <header class="dr-hero">
     <div class="dr-hero-top">
       <span class="dr-eyebrow">数据排查 · 支付增长</span>
@@ -28,7 +39,6 @@
 
   <section class="dr-section" id="summary">
     <div class="dr-section-head">
-      <span class="dr-section-num">01</span>
       <div>
         <h2 class="dr-section-title">先看四个数</h2>
         <p class="dr-section-desc">一个结果指标、一个根因侧证据、一个解释度和一个排除结果。每个数字都能在下方证据里回查。</p>
@@ -64,14 +74,14 @@
 
   <section class="dr-section" id="root-cause">
     <div class="dr-section-head">
-      <span class="dr-section-num">02</span>
       <div>
         <h2 class="dr-section-title">根因与核心证据</h2>
         <p class="dr-section-desc">先给判断，再给时序证据。证据卡可以在「可视化 / 数据 / SQL」之间切换，直接复核图、明细与取数逻辑。</p>
       </div>
     </div>
 
-    <div class="dr-callout is-green" style="margin-bottom:16px">
+    <div class="dr-workbench">
+    <div class="dr-callout is-green">
       <div class="dr-callout-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="currentColor"/><path d="M12 1.8v3.1M12 19.1v3.1M1.8 12h3.1M19.1 12h3.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </div>
@@ -143,11 +153,11 @@
     }
     </script>
     </dr-sql>
+    </div>
   </section>
 
   <section class="dr-section" id="investigation">
     <div class="dr-section-head">
-      <span class="dr-section-num">03</span>
       <div>
         <h2 class="dr-section-title">排查图：缩进推理流，点开看过程</h2>
         <p class="dr-section-desc">主流程照着一张张推理卡片读：缩进与树状连接线表示层级，每张卡把过程与结论写成独立两行。蓝色命中下钻，淡灰色已剪枝，绿色锁定根因；点击任意节点，详情区会换成该节点的详细证据——带 SQL、数据和图表的排查过程，以及结论。宽屏左右并排，窄屏自动改为上下展示。</p>
@@ -1461,12 +1471,12 @@
 
   <section class="dr-section" id="review">
     <div class="dr-section-head">
-      <span class="dr-section-num">04</span>
       <div>
         <h2 class="dr-section-title">口径与质量检查</h2>
         <p class="dr-section-desc">可复核不只意味着「能看数据」，还意味着知道每个指标怎么算、哪些结论已经过检查、哪些仍需人工确认。</p>
       </div>
     </div>
+    <div class="dr-review-grid">
     <dl class="dr-defs">
       <div class="dr-def">
         <dt>支付转化率</dt>
@@ -1488,7 +1498,7 @@
       </div>
     </dl>
 
-    <ul class="dr-checks" style="margin-top:16px">
+    <ul class="dr-checks">
       <li class="dr-check">
         <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
         <div class="dr-check-body">
@@ -1530,6 +1540,7 @@
         <span class="dr-check-metric">合成数据</span>
       </li>
     </ul>
+    </div>
   </section>
 
   <footer class="dr-footer-rule">

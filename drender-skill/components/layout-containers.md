@@ -1,6 +1,6 @@
 # 版面容器与目录
 
-覆盖四类版面容器（提示条、折叠、分栏、12 列面板栅格）和页内嵌目录。它们以纯 HTML/CSS 为主；`<dr-toc>` 需要核心运行时。完整示例见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 第 11 节。
+覆盖四类版面容器（提示条、折叠、分栏、12 列面板栅格）和单页应用式粘性顶部导航。它们以纯 HTML/CSS 为主；`<dr-toc>` 需要核心运行时。完整示例见 [examples/src/component-gallery.html](../examples/src/component-gallery.html) 第 11 节。
 
 ## 提示条：note / warning / success
 
@@ -88,36 +88,31 @@
 - 响应式：≤980px 保持 12 列栅格（面板按比例缩窄）；≤680px 全部面板变为单列全宽。
 - 主题为浅色纸面；如需要深色皮肤可在页面自行加 CSS 覆盖颜色变量。
 
-## 页内嵌目录 `<dr-toc>`
+## 应用式粘性顶部导航 `<dr-toc>`
 
-放在页面顶部的紧凑目录按钮；展开后在正常文档流中显示多列章节导航，不再固定悬浮在视口左上角遮挡内容：
-
-```html
-<dr-toc data-title="目录"></dr-toc>
-```
-
-- 默认自动收集 `.dr-page .dr-section[id]` 的 `.dr-section-title` 作为一级条目，以及不重复的带 `id` 的独立 h2/h3。
-- 收起态：页首右侧一枚约 30px 高的圆角胶囊按钮，依次显示三横线图标、`data-title` 标签、「N 节」计数与向下的小箭头；按钮属于正常文档流，不再使用 `position:fixed`。
-- 展开态：点击按钮（或键盘聚焦后按 Enter / 空格）后，面板在按钮正下方展开并占据正文流空间，把后面的标题与卡片自然下推，不会盖住页面内容。桌面多列排布（`auto-fit`，约 230px 起），窄屏单列并可滚动；每个条目带 `01` 等序号与标题，点击后收起目录并跳转到锚点。
-- 收起方式：再次点击按钮、点击目录外部、Tab 焦点移出目录，或按 `Esc`（焦点回到按钮）。初始 `aria-expanded="false"`，展开时同步为 `true` 并移除面板 `hidden`。
-- 移动端也可使用；打印时隐藏。
-- 自定义目录项（可选）：
+`<dr-toc>` 现在是一条像 Web 应用顶栏的横向标签导航：左侧是渐变九宫格小 Logo、`data-title` 品牌名和可选的 `data-badge` 小徽标，右侧是一排可直接点击的章节标签。它不再是需要展开的文档目录弹层，也不在视口角落悬浮一个独立按钮。
 
 ```html
-<dr-toc data-title="快速导航">
+<dr-toc data-title="支付排查工作台" data-badge="支付增长">
 <script type="application/json">
 { "items": [
-  { "id": "summary", "label": "核心结论", "level": 2 },
-  { "id": "evidence", "label": "分时证据", "level": 3 }
+  { "id": "summary", "label": "概览" },
+  { "id": "root-cause", "label": "根因证据" },
+  { "id": "investigation", "label": "排查图" },
+  { "id": "review", "label": "口径与质量" }
 ] }
 </script>
 </dr-toc>
 ```
 
-- `data-title` 控制面板标题；`items[].level` 为 2 或 3（3 缩进）。
-- 目录是导航辅助，不替代报告内的章节编号；没有可收集条目时组件隐藏。
+- **位置与外观**：放在 `<main class="dr-page">` 的第一个子节点；`.dr-toc { position: sticky; top: 8px; z-index: 60; }` 让整条半透明白色导航在滚动时吸附在视口顶部，带毛玻璃背景与轻投影。桌面高度约 36px、圆角 13px；移动端约 34px、圆角 11px。
+- **品牌区**：`data-title` 显示在左侧品牌位，`data-badge` 是紧随其后的浅蓝小胶囊（如「组件图鉴」「支付增长」），移动端自动隐藏徽标以给标签留空间。Logo 与九宫格点阵由 CSS 绘制，无需图片。
+- **标签区**：每个条目显示 `01` 等小号序号与短标签（示例见下）。标签默认灰色，悬停浅灰底；当前章节变为浅蓝底、蓝色内描边与深蓝文字，并设置 `aria-current="location"`。
+- **滚动联动（scroll-spy）**：监听 `scroll` / `resize` 并用 `requestAnimationFrame` 节流；把当前滚动位置上方最近的一个章节判为激活项。点击标签后立即切换激活态并平滑跳到对应 `#id` 锚点；移动端横向标签栏会自动把激活标签滚到中间。`.dr-section` 的 `scroll-margin-top` 为 56px（移动 50px），跳转后标题不被粘性导航挡住。
+- **响应式与溢出**：导航始终在文档流与视口中居中于 `.dr-page` 内容宽度；标签区 `overflow-x:auto`、隐藏滚动条、支持触控横向滑动与键盘 Tab，不会撑出页面横向滚动。打印时隐藏。
+- **配置方式**：可以像上面一样用 JSON `items` 显式指定短标签，`id` 对应章节/标题的 DOM id，`label` 写 2–8 个字的导航词；省略 JSON 时会自动收集 `.dr-page .dr-section[id]` 的标题（可用标题或 section 上的 `data-nav` 提供短标签），再收集带 `id` 的独立 h2/h3。没有有效目标时组件隐藏。
 
 ## 运行时提示
 
 - 提示条、折叠、分栏、仪表盘栅格全部是纯 CSS，不需要 JavaScript，也不需要额外依赖。
-- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 127 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。
+- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 128 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。

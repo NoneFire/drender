@@ -57,7 +57,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 | 基础图表、独立可排序/可导出表格 | `<dr-chart>` `<dr-table>` | [components/charts-tables.md](components/charts-tables.md) |
 | 漏斗、组合、瀑布、K 线、箱线、热力、桑基、树图、雷达、仪表、地图 | `<dr-chart>`/`<dr-sql>` 的扩展可视化配置 | [components/extended-charts.md](components/extended-charts.md) |
 | 独立代码块、Mermaid、信息图、T8 叙述、Excalidraw 场景 | `<dr-code>` `<dr-mermaid>` `<dr-infographic>` `<dr-t8>` `<dr-excalidraw>` | [components/diagrams.md](components/diagrams.md) |
-| 提示条、折叠、2–6 栏分栏、页内嵌目录、12 列面板仪表盘 | `.dr-alert-*` `.dr-details` `.dr-cols-2..6` `<dr-toc>` `.dr-dashboard` `.dr-panel` `.dr-span-N` | [components/layout-containers.md](components/layout-containers.md) |
+| 提示条、折叠、2–6 栏分栏、单页应用式粘性顶部标签导航、12 列面板仪表盘 | `.dr-alert-*` `.dr-details` `.dr-cols-2..6` `<dr-toc>` `.dr-dashboard` `.dr-panel` `.dr-span-N` | [components/layout-containers.md](components/layout-containers.md) |
 | 静态发现列表、标注框、口径卡、质量检查、徽标 | `.dr-findings` `.dr-callout` `.dr-defs` `.dr-checks` `.dr-badge` | [components/review-components.md](components/review-components.md) |
 
 完整可运行样例：
@@ -82,7 +82,7 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 
 - 面向需要复核和决策的读者：标题给判断，摘要给答案，指标卡给规模，证据卡给细节，排查图给路径、点击节点给该环节的详细证据，口径与质量检查给可信度。
 - 一页只讲一个核心问题。先写最重要的结论和根因，再展开次要发现；不要把所有能画的图都堆上去。
-- 版式使用浅色纸面、单栏阅读、卡片分组；主内容宽度 1120px，整体为高密度紧凑排版（正文约 13px、证据卡正文约 12px、标题 14–32px 分级）。数字用 `font-variant-numeric: tabular-nums`（主题已处理），单位与口径紧跟数字。`<dr-toc>` 是页首右侧的页内嵌目录：点击在文档流内展开多列章节导航，不固定在视口角落、不覆盖正文。
+- 版式是**单页数据应用 / 工作台，不是文档或目录站**：`.dr-page` 最大宽度 1480px（宽画布，桌面内边距约 24px），默认正文约 12.6px、卡片正文约 10.8–12.5px 的高密度尺度，间距反复收紧。头部 `.dr-hero` 是紧凑应用标题卡：桌面左标题摘要、右 2×2 元信息小方块，约 12px 内边距；分节不再使用大号章节编号（`.dr-section-num` 隐藏），标题约 15.6px、说明约 11.3px，上间距约 14px。用 `.dr-workbench` 把结论卡与证据卡左右并排、`.dr-review-grid` 把口径与质检左右并排、`.dr-grid-auto` 让多张图表自适应 3/2/1 列。数字用 `font-variant-numeric: tabular-nums`（主题已处理），单位与口径紧跟数字。`<dr-toc>` 是页首的**粘性横向标签导航**：左侧小 Logo、品牌名 `data-title` 与小徽标 `data-badge`，右侧短标签 `items` 直接点击；整体 `position:sticky; top:8px` 带毛玻璃与轻投影，随滚动自动高亮当前章节，移动端标签区横向滑动。不是可展开的目录抽屉，也不在角落放独立悬浮按钮。
 - 中文正文用简洁直白的句子；避免空泛的“赋能”“全面提升”。不确定就写“待复核”“估计”“基于当前证据”。
 - 可访问性：页签支持方向键、Home、End；数据表可点击列名排序；`<dr-sql>` 图表有 `role="img"` 与 `aria-label`；`<dr-triage>` 节点是原生按钮（`aria-pressed`、方向键移动焦点、Enter/Space 选择、Esc 取消），维护读屏可读的文字版摘要并用 `aria-live` 通报选中结果，嵌套证据卡保留各自的可访问性。
 
@@ -95,5 +95,5 @@ description: 用 skill + HTML 组件制作可复核、可展示的数据报告�
 - [ ] `<dr-sql>` 三个页签都切换正常，页签紧贴内容；SQL 高亮与复制按钮可用；未声明 `sql.code` 时 SQL 页签为禁用状态且面板不显示。
 - [ ] `<dr-triage>` 至少定位到一个根因（`root-cause` 叶子）；每个节点都有 `process`、`conclusion` 与对应 `<template data-dr-triage-view>` 详情；点击任意节点只移动选中态并在下方加载该节点的模板（含其中的 SQL / 数据 / 图表）与结论，剪枝/根因状态、主卡文案和布局保持不变；未配置模板时有友好提示；剪枝节点明显淡化。
 - [ ] 用到扩展图表、Mermaid、Infographic、T8 时对应运行时已由 compose 自动内联；`dr-table` 的导出 CSV、复制表格正常。
-- [ ] 手机宽度下卡片单列、宽表与详情内证据卡横向滚动，排查图主流程不挤压变形，页面无横向溢出。
+- [ ] 在 1440 / 1280 宽屏检查整体呈工作台感：顶部粘性标签导航吸顶且滚动时高亮当前章节；hero 为紧凑应用标题卡，分节无大号编号，根因区与复核区按左右双栏、ECharts 多列栅格利用宽画布；整体高度较文档式排版明显下降。手机宽度下卡片单列、导航标签可横向滑动、宽表与详情内证据卡各自横向滚动，排查图主流程不挤压变形，页面无横向溢出。
 - [ ] 打印样式下卡片阴影移除、主要模块不被拆页。

@@ -1,24 +1,28 @@
 /**
- * <dr-toc> 页内嵌目录。
- * 收起时是页首右侧一枚紧凑的「目录」按钮；点击后在同一文档流里展开多列章节导航，
- * 不固定在视口角落、不覆盖正文。Esc / 点击外部 / 键盘移出会收起。
- * 自动收集 `.dr-page .dr-section[id]` 与带 id 的 h2/h3；也支持 JSON items 覆盖。
+ * <dr-toc> 单页应用的粘性顶部导航。
+ * 渲染为一条横向标签栏：左侧品牌与可选小徽标，右侧是可直接点击的章节标签；
+ * 随滚动吸顶，并根据当前所在章节自动高亮当前标签（scroll-spy），不是文档目录弹层。
+ * 自动收集 `.dr-page .dr-section[id]`（优先读 data-nav 短标签）与带 id 的 h2/h3；
+ * 也支持元素内 JSON items 覆盖：{ "items": [{ "id": "summary", "label": "概览" }] }。
  */
 import { escapeHtml } from './format.js';
-
-let tocUid = 0;
 
 class DrTocElement extends HTMLElement {
   connectedCallback() {
     if (this.__drMounted) return;
     this.__drMounted = true;
-    const title = this.getAttribute('data-title') || '目录';
+    const title = this.getAttribute('data-title') || '页面导航';
+    const badge = this.getAttribute('data-badge') || '';
     let items = [];
     const script = this.querySelector('script[type="application/json"]');
     if (script) {
       try {
         const spec = JSON.parse(script.textContent || '{}');
-        if (Array.isArray(spec.items)) items = spec.items.filter((item) => item && item.id && item.label).map((item) => ({ id: String(item.id), label: String(item.label), level: Number(item.level) || 2 }));
+        if (Array.isArray(spec.items)) {
+          items = spec.items
+            .filter((item) => item && item.id && item.label)
+            .map((item) => ({ id: String(item.id), label: String(item.label) }));
+        }
       } catch (error) { console.warn('[drender-skill] dr-toc JSON ignored:', error); }
     }
     if (!items.length) {
@@ -29,61 +33,86 @@ class DrTocElement extends HTMLElement {
         const id = section.id;
         if (seen.has(id)) continue;
         seen.add(id);
-        items.push({ id, label: heading.textContent.trim(), level: 2 });
+        items.push({ id, label: heading.getAttribute('data-nav') || section.getAttribute('data-nav') || heading.textContent.trim() });
       }
       for (const heading of document.querySelectorAll('.dr-page h2[id], .dr-page h3[id]')) {
         if (heading.closest('dr-sql,dr-chart,dr-table,dr-findings,dr-provenance,dr-quality,dr-kpi,dr-triage,dr-code,section.dr-card')) continue;
         const id = heading.id;
         if (!id || seen.has(id) || heading.closest('.dr-section-head')) continue;
         seen.add(id);
-        items.push({ id, label: heading.textContent.trim(), level: heading.tagName === 'H3' ? 3 : 2 });
+        items.push({ id, label: heading.getAttribute('data-nav') || heading.textContent.trim() });
       }
     }
     if (!items.length) { this.hidden = true; return; }
-    const panelId = `dr-toc-panel-${++tocUid}`;
-    const rows = items.map((item, index) => `<li class="dr-toc-item dr-toc-level-${item.level}"><a href="#${escapeHtml(item.id)}"><span class="dr-toc-num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="dr-toc-text">${escapeHtml(item.label)}</span></a></li>`).join('');
-    this.innerHTML = `<nav class="dr-toc" aria-label="${escapeHtml(title)}">
-      <button type="button" class="dr-toc-grip dr-toc-toggle" aria-expanded="false" aria-controls="${panelId}">
-        <span class="dr-toc-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="dr-toc-toggle-label">${escapeHtml(title)}</span>
-        <span class="dr-toc-count">${items.length} 节</span>
-        <svg class="dr-toc-chevron" viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <div class="dr-toc-panel" id="${panelId}" hidden>
-        <div class="dr-toc-head">
-          <span class="dr-toc-title">${escapeHtml(title)}</span>
-          <span class="dr-toc-meta">${items.length} 个章节 · 点击跳转</span>
-        </div>
-        <ol class="dr-toc-list">${rows}</ol>
+    this.innerHTML = `<nav class="dr-toc" aria-label="${escapeHtml(title)} 页面导航">
+      <div class="dr-toc-brand">
+        <span class="dr-toc-logo" aria-hidden="true"></span>
+        <span class="dr-toc-brand-title">${escapeHtml(title)}</span>
+        ${badge ? `<span class="dr-toc-badge">${escapeHtml(badge)}</span>` : ''}
       </div>
+      <div class="dr-toc-links">${items.map((item, index) => `<a class="dr-toc-link" href="#${escapeHtml(item.id)}" data-dr-toc-link="${escapeHtml(item.id)}"><span class="dr-toc-num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="dr-toc-label">${escapeHtml(item.label)}</span></a>`).join('')}</div>
     </nav>`;
     const nav = this.querySelector('.dr-toc');
-    const toggle = this.querySelector('.dr-toc-toggle');
-    const panel = this.querySelector('.dr-toc-panel');
-    let open = false;
-    const sync = () => {
-      panel.hidden = !open;
-      nav.classList.toggle('is-open', open);
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const linksHost = this.querySelector('.dr-toc-links');
+    const links = Array.from(this.querySelectorAll('.dr-toc-link'));
+    const targets = items.map((item) => ({ id: item.id, link: links.find((link) => link.dataset.drTocLink === item.id), element: document.getElementById(item.id) })).filter((entry) => entry.link && entry.element);
+    if (!targets.length) { this.hidden = true; return; }
+    let activeId = '';
+    let ticking = false;
+    const setActive = (id, scrollLink = false) => {
+      if (!id || id === activeId) return;
+      activeId = id;
+      for (const target of targets) {
+        const active = target.id === id;
+        target.link.classList.toggle('is-active', active);
+        if (active) target.link.setAttribute('aria-current', 'location');
+        else target.link.removeAttribute('aria-current');
+      }
+      if (scrollLink) {
+        const current = targets.find((target) => target.id === id)?.link;
+        if (current && linksHost && linksHost.scrollWidth > linksHost.clientWidth + 2) {
+          const left = current.offsetLeft - (linksHost.clientWidth - current.offsetWidth) / 2;
+          linksHost.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        }
+      }
     };
-    const close = (restoreFocus = false) => {
-      if (!open) return;
-      open = false;
-      sync();
-      if (restoreFocus) toggle.focus();
+    const update = () => {
+      ticking = false;
+      const threshold = nav.getBoundingClientRect().bottom + 56;
+      let current = targets[0].id;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        // The last section can be shorter than the remaining viewport; at page bottom it is the active one.
+        current = targets[targets.length - 1].id;
+      } else {
+        for (const target of targets) {
+          if (target.element.getBoundingClientRect().top <= threshold) current = target.id;
+          else break;
+        }
+      }
+      setActive(current, true);
     };
-    toggle.addEventListener('click', () => { open = !open; sync(); });
-    this.querySelectorAll('.dr-toc-list a').forEach((link) => link.addEventListener('click', () => { open = false; sync(); }));
-    nav.addEventListener('focusout', () => setTimeout(() => { if (open && !nav.contains(document.activeElement)) close(); }, 0));
-    const onDocClick = (event) => { if (open && !nav.contains(event.target)) close(); };
-    const onKey = (event) => { if (event.key === 'Escape' && open) close(nav.contains(document.activeElement)); };
-    document.addEventListener('click', onDocClick);
-    document.addEventListener('keydown', onKey);
-    this.__cleanup = () => { document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKey); };
-    sync();
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+    const onResize = () => { activeId = ''; onScroll(); };
+    for (const target of targets) target.link.addEventListener('click', () => setActive(target.id));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    this.__cleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+    setActive(targets[0].id);
+    requestAnimationFrame(update);
   }
 
-  disconnectedCallback() { this.__cleanup?.(); }
+  disconnectedCallback() {
+    this.__cleanup?.();
+    this.__cleanup = null;
+    this.__drMounted = false;
+  }
 }
 
 export { DrTocElement };

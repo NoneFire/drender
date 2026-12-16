@@ -4,7 +4,7 @@
 
 `drender-skill` 是一个可独立分发的 Agent Skill：目录自带说明、组件参考、主题样式、离线运行时和合成脚本。Agent 读 `SKILL.md`，用普通 HTML 加 `dr-*` 自定义元素写报告源文件，一条命令合成**单个可离线打开的 HTML**。不需要安装插件、连数据库或访问 CDN。
 
-组件库覆盖基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘/页内嵌目录等版面容器。整页采用高密度紧凑排版。
+组件库覆盖基础报告组件、11 种 ECharts 扩展图表、排名/交叉表/口径/质量等 JSON 数据组件、Mermaid/Infographic/T8/Excalidraw 图示，以及提示条/折叠/分栏/仪表盘等版面容器。整页按**单页数据应用 / 工作台**设计：宽画布、紧凑应用标题卡、去章节编号、高密度卡片、左右并排的证据工作台，以及粘性横向标签导航。
 
 ## 依赖（先看）
 
@@ -25,8 +25,8 @@
 
 两个文件都可以双击在浏览器打开，断网也能用：
 
-- [支付转化率骤降排查报告](examples/payment-investigation.html)：结论先行的完整报告。包含 KPI 指标卡、根因标注框、`<dr-sql>` 分时证据卡（可视化 / 数据 / SQL 三页签 + 底部备注）、缩进推理流 `<dr-triage>` 排查图（点击 10 个节点分别查看详细证据）、口径定义与质量检查。
-- [全组件图鉴](examples/component-gallery.html)：一页看全库组件。11 个章节覆盖静态组件、无备注 SQL 证据卡变体、AntV G2、11 种 ECharts 扩展图表、缩进推理流排查图与节点详情模板、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏、12 列仪表盘与页内嵌目录。
+- [支付转化率骤降排查报告](examples/payment-investigation.html)：单页数据排查工作台。顶部是带品牌与 4 个短标签的粘性导航；紧凑应用标题卡下是 4 张 KPI、左结论右证据并排的根因区（`.dr-workbench`）、左右并排的缩进推理流 `<dr-triage>` 排查图（10 个节点分别点开详细证据）、左右并排的口径与质量检查（`.dr-review-grid`）。
+- [全组件图鉴](examples/component-gallery.html)：网页应用式全量图鉴。顶部为带 11 个短标签的粘性导航（滚动自动高亮）；11 个章节在宽画布上紧凑排布，覆盖静态组件、无备注 SQL 证据卡变体、AntV G2、11 种 ECharts 扩展图表（宽屏三列）、缩进推理流排查图与节点详情模板、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏与 12 列仪表盘。
 
 可编辑的源文件在 [`examples/src/`](examples/src/)，预览截图在 [`examples/assets/`](examples/assets/)。
 
@@ -45,7 +45,7 @@ node drender-skill/scripts/compose.mjs my-report.src.html -o my-report.html
 node drender-skill/scripts/check.mjs my-report.html
 ```
 
-`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 69 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>` 等核心数据组件只需约 127 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
+`compose` 只把页面实际用到的运行时内联进去：纯 HTML/CSS 文案页约 78 KB（只有内联样式，不含脚本）；带 AntV G2 的证据卡加约 1.06 MB；`<dr-kpi>`/`<dr-ranking>`/`<dr-table>`/`<dr-triage>`/`<dr-toc>` 等核心组件只需约 128 KB 核心运行时（`<dr-triage>` 的排查图、节点详情模板与嵌套证据卡切换都在这份运行时里）。主排查报告约 1.3 MB；全量图鉴同时展示所有引擎约 8.7 MB。全部离线可用。
 
 ## 目录
 
@@ -71,7 +71,7 @@ drender-skill/
 
 ### 1. 报告外壳与静态展示
 
-- 报告外壳：`.dr-page` `.dr-hero` `.dr-eyebrow` `.dr-status` `.dr-deck` `.dr-hero-meta` `.dr-section` `.dr-section-head` `.dr-grid-*` `.dr-footer-rule`。
+- 应用外壳：`.dr-page`（最大 1480px 宽画布）`.dr-hero`（紧凑应用标题卡，桌面左标题摘要、右 2×2 元信息小方块）`.dr-eyebrow` `.dr-status` `.dr-deck` `.dr-hero-meta` `.dr-section` `.dr-section-head`（去大号章节编号）`.dr-grid-*` `.dr-grid-auto` `.dr-workbench` `.dr-review-grid` `.dr-footer-rule`。
 - 静态指标卡：`.dr-kpi-grid` `.dr-kpi`（`is-alert` / `is-good`）`.dr-kpi-value` `.dr-delta` `.dr-unit` `.dr-kpi-note`。
 - 可复核文案：`.dr-findings` 发现列表、`.dr-evidence-link`、`.dr-callout`（绿/蓝/琥珀/红）、`.dr-defs` 口径卡、`.dr-checks` 质量清单、`.dr-badge`、`.dr-status`。
 
@@ -117,7 +117,7 @@ drender-skill/
 | details 折叠块 | `<details class="dr-details">` | 原生折叠、键盘可用 |
 | column 并排分栏 2–6 列 | `.dr-cols-2` … `.dr-cols-6` | 响应式自动堆叠 |
 | dashboard 12 列 panel 栅格 | `.dr-dashboard` `.dr-panel` `.dr-span-1..12` | 浅色主题面板栅格 |
-| 页内嵌目录 TOC | `<dr-toc data-title="目录">` | 页首右侧「目录 · N 节」胶囊按钮；点击在文档流内展开多列章节导航并带编号，不固定、不遮正文；再次点击/点外部/Esc/焦点移出收起 |
+| 粘性顶部标签导航 | `<dr-toc data-title="品牌" data-badge="徽标">` + JSON `items` | 左小 Logo、品牌、徽标 + 右侧横向短标签（带序号，可直接点击跳转）；`position:sticky; top:8px` 毛玻璃吸顶，滚动时自动高亮当前章节（`aria-current="location"`），移动端标签区横向滑动；没有目录展开按钮或弹层 |
 
 字段与示例见 [`components/README.md`](components/README.md) 索引。
 

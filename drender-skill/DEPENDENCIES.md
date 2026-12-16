@@ -17,8 +17,8 @@
 
 | 内置依赖 | 版本 / 许可 | 大小 | 何时被内联进 HTML |
 | --- | --- | --- | --- |
-| `assets/drender.css` | 本仓库主题 | 约 69 KB | 使用 `<!-- drender:styles -->` 时总是内联。纯 CSS，系统字体栈，无远程字体。采用高密度紧凑字号与间距；`<dr-toc>` 为页内嵌多列目录。 |
-| `assets/drender.js` | 本仓库 `src/runtime/` 构建 | 约 127 KB | 页面出现任一 `dr-*` 数据/图示/目录组件时内联；纯 HTML/CSS 页面不注入任何脚本。核心 UI：自定义元素注册、页签、排序/导出表格、SQL 高亮与复制、图表水合、指标注册表与 token、图示渲染、排查图（DOM 等宽等高卡片 + 逐级缩进 + SVG 圆角树状连接线 + 详情模板克隆）、页内嵌目录。 |
+| `assets/drender.css` | 本仓库主题 | 约 78 KB | 使用 `<!-- drender:styles -->` 时总是内联。纯 CSS，系统字体栈，无远程字体。单页数据应用视觉：最大 1480px 宽画布、紧凑应用标题卡、去编号模块标题、高密度卡片与左右并排工作台；`<dr-toc>` 为毛玻璃粘性顶部标签导航（含移动端横向滚动样式），打印隐藏。 |
+| `assets/drender.js` | 本仓库 `src/runtime/` 构建 | 约 128 KB | 页面出现任一 `dr-*` 数据/图示/导航组件时内联；纯 HTML/CSS 页面不注入任何脚本。核心 UI：自定义元素注册、页签、排序/导出表格、SQL 高亮与复制、图表水合、指标注册表与 token、图示渲染、排查图（DOM 等宽等高卡片 + 逐级缩进 + SVG 圆角树状连接线 + 详情模板克隆）、顶部粘性标签导航（品牌/徽标/短标签 + 按帧节流的滚动监听自动高亮 + 移动端将当前标签滚入视野）。 |
 | `assets/vendor/g2.min.js` | **AntV G2 5.4.8**，MIT | 约 1.03 MB | `<dr-sql>` 或 `<dr-chart>` 的 `visualization.type` 为基础 G2 类型（`line` `area` `column` `bar` `pie` `donut` `scatter`，默认 `line`）时。 |
 | `assets/vendor/echarts.min.js` | **Apache ECharts 6.1.0**，Apache-2.0 | 约 1.07 MB | 同一配置的类型为扩展图表时：`funnel` `combo` `waterfall` `candlestick`/`kline` `boxplot` `heatmap` `sankey` `treemap` `radar` `gauge` `map`。 |
 | `assets/vendor/mermaid.min.js` | **Mermaid 12.2.0**，MIT | 约 5.24 MB | 页面出现 `<dr-mermaid>` 时。 |
