@@ -1166,7 +1166,7 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
       <li class="dr-triage-legend-pruned"><span class="dr-legend-dot" aria-hidden="true"></span>已剪枝</li>
       <li class="dr-triage-legend-root"><span class="dr-legend-dot" aria-hidden="true"></span>根因锁定</li>
     </ul>`;
-    const defaultHint = "点击任意节点，在下方查看它的详细排查过程与结论；选中只移动高亮，不改变节点状态。";
+    const defaultHint = "点击任意节点查看它的详细排查过程与结论；选中只移动高亮，不改变节点状态。";
     const renderBadge = (row) => {
       const badge = badgeText(row);
       return badge ? `<span class="dr-flow-badge">${escapeHtml(badge)}</span>` : "";
@@ -1180,13 +1180,9 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
         return `${titleRow2}${process ? `<span class="dr-flow-summary">${escapeHtml(process)}</span>` : ""}`;
       }
       const titleRow = `<span class="dr-flow-row"><span class="dr-flow-title">${escapeHtml(row.label)}</span>${renderBadge(row)}</span>`;
-      if (row.tone === "active" || row.tone === "lead") {
-        return `${titleRow}
-        <span class="dr-flow-process"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}</span>
-        <span class="dr-flow-conclusion"><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
-      }
       return `${titleRow}
-      <span class="dr-flow-compact"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}<span class="dr-flow-arrow" aria-hidden="true"> → </span><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
+      <span class="dr-flow-process"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}</span>
+      <span class="dr-flow-conclusion"><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
     };
     const renderNode = (row, selected) => {
       const attrs = [
@@ -1212,19 +1208,21 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
       </div>
       ${legend}
     </header>
-    <div class="dr-triage-main">
-      <div class="dr-triage-flow-wrap">
-        <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
-          <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
-          <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
+    <div class="dr-triage-body">
+      <div class="dr-triage-main">
+        <div class="dr-triage-flow-wrap">
+          <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
+            <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
+            <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
+          </div>
+        </div>
+        <div class="dr-triage-foot">
+          <p class="dr-triage-selection" data-dr-triage-selection>${escapeHtml(initialHint)}</p>
+          ${spec.caption ? `<p class="dr-triage-caption">${escapeHtml(spec.caption)}</p>` : ""}
         </div>
       </div>
-      <div class="dr-triage-foot">
-        <p class="dr-triage-selection" data-dr-triage-selection>${escapeHtml(initialHint)}</p>
-        ${spec.caption ? `<p class="dr-triage-caption">${escapeHtml(spec.caption)}</p>` : ""}
-      </div>
+      <section class="dr-triage-detail" data-dr-triage-detail aria-label="所选节点的详细排查过程与结论"></section>
     </div>
-    <section class="dr-triage-detail" data-dr-triage-detail aria-label="所选节点的详细排查过程与结论"></section>
     <pre class="dr-sr-only" data-dr-triage-summary></pre>
     <div class="dr-sr-only" role="status" aria-live="polite" data-dr-triage-live></div>`;
     const flowCanvas = root.querySelector("[data-dr-flow-canvas]");
@@ -1300,7 +1298,7 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
           <rect x="143" y="28" width="24" height="8" rx="4" fill="#D1FAE5"/>
         </svg>
       </div>
-      <p class="dr-triage-detail-lead">点击上方任意节点，查看该节点的详细排查过程</p>
+      <p class="dr-triage-detail-lead">点击任意节点，查看该节点的详细排查过程</p>
       <p class="dr-triage-detail-desc">每个节点都可以配置独立的详情内容：SQL 证据卡、数据明细、图表、指标卡或任意 HTML。选中后，这里会展示对应的过程、证据与结论。</p>
       <ul class="dr-triage-detail-hints" aria-label="详情区可放入的内容">
         <li>SQL 证据卡</li><li>数据明细</li><li>图表</li><li>自定义 HTML</li>
@@ -2185,15 +2183,11 @@ ${lines.join("\n")}${extra}`;
       return null;
     }).filter(Boolean).filter((note) => String(note.text ?? "").trim() !== "");
   }
-  function renderNotes(notes, title) {
+  function renderNotes(notes) {
     const list = normalizeNotes(notes);
     if (!list.length) return "";
     const tones = /* @__PURE__ */ new Set(["info", "warning", "success", "source", "neutral"]);
     return `<footer class="dr-notes">
-    <div class="dr-notes-heading">
-      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M3.25 2.5h6.1l2.9 2.9v7.35a.75.75 0 0 1-.75.75H3.25a.75.75 0 0 1-.75-.75V3.25a.75.75 0 0 1 .75-.75Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M9.25 2.75V5.5h2.75M5 8.2h5.5M5 10.55h3.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>${escapeHtml(title || "备注")}</span>
-    </div>
     <ul class="dr-notes-list">
       ${list.map((note) => {
       const tone = tones.has(note.tone) ? note.tone : "info";
@@ -2333,7 +2327,7 @@ ${lines.join("\n")}${extra}`;
           </div>` : '<div class="dr-view-empty">本组件未提供 SQL。</div>'}
         </div>
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
       const root = this.querySelector(".dr-sql");
       const canvas = root.querySelector("[data-dr-chart-canvas]");
@@ -2376,7 +2370,7 @@ ${lines.join("\n")}${extra}`;
         <div class="dr-chart-canvas" data-dr-chart-host role="img" aria-label="${escapeHtml(chartAriaLabel(title, visualization))}" style="height:${height}px"></div>
         ${spec.caption ? `<p class="dr-chart-caption">${escapeHtml(spec.caption)}</p>` : ""}
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
       renderChart(this.querySelector("[data-dr-chart-host]"), visualization, rows);
       this.__drRoot = this.querySelector(".dr-chart-card");
@@ -2419,7 +2413,7 @@ ${lines.join("\n")}${extra}`;
         <p class="dr-table-status" role="status" aria-live="polite"></p>
         <div data-dr-table-host></div>
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
       mountTable(this.querySelector("[data-dr-table-host]"), {
         columns,

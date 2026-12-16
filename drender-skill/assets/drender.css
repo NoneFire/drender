@@ -350,9 +350,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .dr-tok-comment { color: #94a3b8; font-style: italic; }
 
 .dr-notes { padding: 14px 24px 16px; border-top: 1px solid var(--dr-line); border-radius: 0 0 var(--dr-radius-lg) var(--dr-radius-lg); background: linear-gradient(180deg, #fbfcfd 0%, #f8fafc 100%); }
-.dr-notes-heading { display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; line-height: 1.5; }
-.dr-notes-heading svg { flex: none; }
-.dr-notes-list { display: grid; gap: 5px; margin: 7px 0 0; padding: 0; list-style: none; }
+.dr-notes-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .dr-note { display: flex; align-items: flex-start; gap: 8px; color: #475569; font-size: 12.5px; line-height: 1.7; }
 .dr-note-dot { flex: none; width: 5px; height: 5px; margin-top: 8px; border-radius: 50%; background: #94a3b8; }
 .dr-note-label { margin-right: 6px; color: #334155; font-weight: 700; }
@@ -707,9 +705,10 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-ranking-value { font-size: 11.8px; }
 .dr-ranking-share { font-size: 10.8px; }
 
-.dr-tabs-bar { gap: 8px; margin-top: 6px; padding: 2px 16px 0; }
-.dr-tab { margin-bottom: -1px; padding: 6px 11px 7px; border-radius: 7px 7px 0 0; font-size: 12px; }
-.dr-tabs-note { padding-bottom: 7px; font-size: 10.2px; }
+.dr-tabs-bar { gap: 6px; margin-top: 4px; padding: 1px 16px 0; }
+.dr-tab { margin-bottom: -1px; padding: 2px 8px 3px; border-radius: 5px 5px 0 0; font-size: 11.4px; line-height: 1.4; }
+.dr-tab[aria-selected="true"]::after { left: 6px; right: 6px; }
+.dr-tabs-note { padding-bottom: 2px; font-size: 10px; line-height: 1.4; }
 .dr-tab-panel { padding: 9px 16px 13px; }
 .dr-viz-panel { padding-top: 2px; }
 .dr-chart-canvas { min-height: 160px; }
@@ -720,9 +719,8 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-table-status { margin-bottom: 6px; font-size: 10.8px; }
 .dr-data-table { font-size: 11.8px; }
 .dr-data-table th, .dr-data-table td { padding: 7px 10px; }
-.dr-notes { padding: 9px 16px 11px; }
-.dr-notes-heading { gap: 5px; font-size: 10.4px; }
-.dr-notes-list { gap: 2px; margin-top: 4px; }
+.dr-notes { padding: 7px 16px 9px; }
+.dr-notes-list { gap: 2px; margin-top: 0; }
 .dr-note { gap: 6px; font-size: 11.2px; line-height: 1.58; }
 .dr-note-dot { width: 4.5px; height: 4.5px; margin-top: 6.5px; }
 .dr-table-body { padding: 11px 16px 14px; }
@@ -771,11 +769,11 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   .dr-card-head { padding: 11px 14px 0; }
   .dr-card-body, .dr-kpi-board-body { padding: 10px 14px 13px; }
   .dr-card-title { font-size: 13.8px; }
-  .dr-tabs-bar { margin-top: 6px; padding: 2px 14px 0; }
-  .dr-tab { padding: 6px 10px 7px; font-size: 11.8px; }
+  .dr-tabs-bar { margin-top: 4px; padding: 1px 14px 0; }
+  .dr-tab { padding: 2px 7px 3px; font-size: 11.2px; }
   .dr-tab-panel { padding: 8px 14px 12px; }
   .dr-viz-panel { padding-top: 2px; }
-  .dr-notes { padding: 8px 14px 10px; }
+  .dr-notes { padding: 6px 14px 8px; }
   .dr-table-body { padding: 10px 14px 13px; }
   .dr-chart-card .dr-chart-body { padding: 9px 12px 12px; }
   .dr-diagram-body { padding: 9px 14px 12px; }
@@ -803,7 +801,7 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
    卡片内部不绘制装饰性竖条。
    ========================================================================== */
 
-.dr-triage { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; color: #0f172a; box-shadow: var(--dr-shadow-md); text-align: left; }
+.dr-triage { container: dr-triage / inline-size; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; color: #0f172a; box-shadow: var(--dr-shadow-md); text-align: left; }
 .dr-triage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 38px; padding: 8px 18px; border-bottom: 1px solid #e2e8f0; background: #ffffff; }
 .dr-triage-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; min-width: 0; }
 .dr-triage-title { margin: 0; color: #0f172a; font-size: 13.2px; font-weight: 700; line-height: 1.5; letter-spacing: -.005em; }
@@ -815,13 +813,14 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-triage-legend-pruned { color: #94a3b8; }
 .dr-triage-legend-root { color: #059669; font-weight: 600; }
 
+.dr-triage-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; min-width: 0; }
 .dr-triage-main { min-width: 0; background: #f8fafc; }
 .dr-triage-flow-wrap { min-width: 0; }
-.dr-flow-canvas { --dr-flow-card-w: 720px; --dr-flow-card-h: 70px; position: relative; min-width: 0; padding: 12px 18px 11px; background: #f8fafc; }
+.dr-flow-canvas { --dr-flow-card-w: 720px; --dr-flow-card-h: 70px; --dr-flow-step: 50px; --dr-flow-gap: 6px; --dr-flow-pad-x: 18px; position: relative; min-width: 0; padding: 12px var(--dr-flow-pad-x) 11px; background: #f8fafc; }
 .dr-flow-lines { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
 .dr-flow-tree { position: relative; z-index: 1; min-width: 0; }
 .dr-flow-branch, .dr-flow-item { min-width: 0; }
-.dr-flow-children { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 6px 0 0 50px; }
+.dr-flow-children { display: flex; flex-direction: column; gap: var(--dr-flow-gap); min-width: 0; margin: var(--dr-flow-gap) 0 0 var(--dr-flow-step); }
 
 /* 桌面端所有层级统一 720×70px，只按层级向右缩进；状态只来自数据。 */
 .dr-flow-node {
@@ -879,14 +878,11 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-flow-badge--lead { color: #059669; }
 .dr-flow-badge--pruned { color: #64748b; }
 .dr-flow-badge--rootcause { color: #047857; }
-.dr-flow-summary, .dr-flow-process, .dr-flow-conclusion, .dr-flow-compact { display: block; min-width: 0; overflow-wrap: anywhere; }
+.dr-flow-summary, .dr-flow-process, .dr-flow-conclusion { display: block; min-width: 0; overflow-wrap: anywhere; }
 .dr-flow-summary { color: var(--node-body); font-size: 11px; font-weight: 400; line-height: 1.58; }
-.dr-flow-process, .dr-flow-compact { color: var(--node-body); font-size: 10.9px; font-weight: 400; line-height: 1.58; }
+.dr-flow-process { color: var(--node-body); font-size: 10.9px; font-weight: 400; line-height: 1.58; }
 .dr-flow-conclusion { color: var(--node-conclusion); font-size: 10.9px; font-weight: 600; line-height: 1.58; }
 .dr-flow-key { font-weight: inherit; color: inherit; }
-.dr-flow-arrow { color: inherit; }
-.dr-flow-node--pruned .dr-flow-compact { color: #64748b; }
-.dr-flow-node--rootcause .dr-flow-compact { color: #065f46; }
 
 .dr-triage-foot { display: grid; gap: 1px; padding: 0 18px 10px; background: #f8fafc; }
 .dr-triage-selection { display: flex; align-items: flex-start; gap: 5px; margin: 0; color: #1d4ed8; font-size: 10.8px; font-weight: 600; line-height: 1.6; }
@@ -896,7 +892,7 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-triage-caption { margin: 0; color: #64748b; font-size: 10.6px; line-height: 1.6; }
 .dr-triage .dr-component-error { margin: 14px 18px; border-radius: 9px; }
 
-/* 下方区块：所选节点的自定义详细证据（模板克隆）+ 结论 */
+/* 详情区块：宽容器时在右侧，窄容器时在主流程下方 */
 .dr-triage-detail { min-width: 0; padding: 13px 18px 15px; border-top: 1px solid #e2e8f0; background: #ffffff; }
 .dr-triage-detail-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 18px; margin-bottom: 9px; }
 .dr-triage-detail-heading { flex: 1 1 280px; min-width: 0; }
@@ -936,6 +932,14 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
 .dr-triage-conclusion--root .dr-conclusion-text { color: #334155; }
 .dr-triage .dr-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
+/* 容器足够宽：排障主干在左、详细排障过程与结论在右，左右并排；连接线由运行时按实际几何重绘。 */
+@container dr-triage (min-width: 1040px) {
+  .dr-triage-body { grid-template-columns: 632px minmax(0, 1fr); }
+  .dr-flow-canvas { --dr-flow-card-w: 440px; --dr-flow-step: 40px; --dr-flow-pad-x: 16px; }
+  .dr-triage-detail { border-top: 0; border-left: 1px solid #e2e8f0; }
+  .dr-triage-detail:has(> .dr-triage-detail-empty) { display: flex; flex-direction: column; justify-content: center; }
+}
+
 @media (max-width: 1023px) {
   .dr-flow-node { width: 100%; height: auto; min-height: 52px; }
 }
@@ -954,7 +958,7 @@ body.dr-body { font-size: 13px; line-height: 1.6; }
   .dr-flow-node--rootcause { padding: 7px 10px 8px; }
   .dr-flow-title { font-size: 11.8px; line-height: 1.55; }
   .dr-flow-badge { margin-top: 1px; font-size: 10px; }
-  .dr-flow-summary, .dr-flow-process, .dr-flow-conclusion, .dr-flow-compact { font-size: 10.8px; line-height: 1.62; }
+  .dr-flow-summary, .dr-flow-process, .dr-flow-conclusion { font-size: 10.8px; line-height: 1.62; }
   .dr-triage-foot { padding: 0 13px 9px; }
   .dr-triage-detail { padding: 11px 13px 13px; }
   .dr-triage-detail-title { font-size: 13.4px; }

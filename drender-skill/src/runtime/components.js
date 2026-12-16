@@ -50,15 +50,11 @@ function normalizeNotes(notes) {
   }).filter(Boolean).filter((note) => String(note.text ?? '').trim() !== '');
 }
 
-function renderNotes(notes, title) {
+function renderNotes(notes) {
   const list = normalizeNotes(notes);
   if (!list.length) return '';
   const tones = new Set(['info', 'warning', 'success', 'source', 'neutral']);
   return `<footer class="dr-notes">
-    <div class="dr-notes-heading">
-      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M3.25 2.5h6.1l2.9 2.9v7.35a.75.75 0 0 1-.75.75H3.25a.75.75 0 0 1-.75-.75V3.25a.75.75 0 0 1 .75-.75Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M9.25 2.75V5.5h2.75M5 8.2h5.5M5 10.55h3.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>${escapeHtml(title || '备注')}</span>
-    </div>
     <ul class="dr-notes-list">
       ${list.map((note) => {
         const tone = tones.has(note.tone) ? note.tone : 'info';
@@ -206,7 +202,7 @@ class DrSqlElement extends HTMLElement {
           </div>` : '<div class="dr-view-empty">本组件未提供 SQL。</div>'}
         </div>
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
 
     const root = this.querySelector('.dr-sql');
@@ -250,7 +246,7 @@ class DrChartElement extends HTMLElement {
         <div class="dr-chart-canvas" data-dr-chart-host role="img" aria-label="${escapeHtml(chartAriaLabel(title, visualization))}" style="height:${height}px"></div>
         ${spec.caption ? `<p class="dr-chart-caption">${escapeHtml(spec.caption)}</p>` : ''}
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
     renderChart(this.querySelector('[data-dr-chart-host]'), visualization, rows);
     this.__drRoot = this.querySelector('.dr-chart-card');
@@ -295,7 +291,7 @@ class DrTableElement extends HTMLElement {
         <p class="dr-table-status" role="status" aria-live="polite"></p>
         <div data-dr-table-host></div>
       </div>
-      ${renderNotes(spec.notes, spec.notesTitle)}
+      ${renderNotes(spec.notes)}
     </section>`;
     mountTable(this.querySelector('[data-dr-table-host]'), {
       columns,

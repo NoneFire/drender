@@ -201,7 +201,7 @@
       <span class="dr-section-num">04</span>
       <div>
         <h2 class="dr-section-title">数据排查图 · 缩进推理流 + 自定义节点详情</h2>
-        <p class="dr-section-desc"><code>&lt;dr-triage&gt;</code> 用缩进推理流排布现象、猜测与根因：每张卡写清过程与结论，蓝色命中下钻、淡灰色已剪枝、绿色锁定根因。点击任意节点只会选中它，下方内容框随即换成该节点的自定义详细证据（本图每个节点都放了一张带 SQL、数据和图表的可切换证据卡）与结论；文字摘要同步给读屏器。</p>
+        <p class="dr-section-desc"><code>&lt;dr-triage&gt;</code> 用缩进推理流排布现象、猜测与根因：每张卡把过程与结论分成独立两行，蓝色命中下钻、淡灰色已剪枝、绿色锁定根因。点击任意节点只会选中它，详情区随即换成该节点的自定义详细证据（本图每个节点都放了一张带 SQL、数据和图表的可切换证据卡）与结论；宽度够时主流程在左、详情在右并排，宽度不足时详情移到下方，文字摘要同步给读屏器。</p>
       </div>
     </div>
     <dr-triage id="gallery-triage">
@@ -455,7 +455,6 @@
           "label": "源端取数 SQL · dws_pay_conversion_minute",
           "code": "-- L0 现象：分时支付转化率 vs 前 4 周同一时段基线（演示查询）\nWITH cur AS (\n  SELECT\n    DATE_FORMAT(paid_at, '%H:%i') AS minute,\n    SUM(status = 'SUCCESS') / NULLIF(COUNT(*), 0) AS conversion_rate\n  FROM dwd_pay_order\n  WHERE paid_at >= '2026-10-16 09:30:00'\n    AND paid_at \u003c  '2026-10-16 10:35:00'\n  GROUP BY 1\n),\nbase AS (\n  SELECT minute, AVG(conversion_rate) AS baseline_rate\n  FROM dws_pay_conversion_baseline\n  WHERE weekday = 5\n  GROUP BY minute\n)\nSELECT c.minute, c.conversion_rate, b.baseline_rate,\n       c.conversion_rate - b.baseline_rate AS deviation_pp\nFROM cur c LEFT JOIN base b USING (minute)\nORDER BY c.minute;"
         },
-        "notesTitle": "备注",
         "notes": [
           {
             "tone": "info",
@@ -1919,7 +1918,7 @@
     <details class="dr-details" style="margin-top:16px">
       <summary>展开查看：排查图的只读交互原则</summary>
       <div class="dr-details-body">
-        <p style="margin:0 0 6px">排查图里点击节点只做两件联动的事：<strong>选中</strong>该节点，并在下方内容框展示它的详细排查过程与结论。选中态用蓝色外圈表示，底部读出行同步显示“已选中：节点名（状态）”。</p>
+        <p style="margin:0 0 6px">排查图里点击节点只做两件联动的事：<strong>选中</strong>该节点，并在详情区展示它的详细排查过程与结论（宽屏在右侧并排，窄屏在下方）。选中态用蓝色外圈表示，底部读出行同步显示“已选中：节点名（状态）”。</p>
         <p style="margin:0">“命中下钻”“已剪枝”“根因锁定”等状态、过程与结论均来自数据快照，不会因为点击、再次点击或选择别的节点而改变；点击空白处或按 Esc 只取消选择。</p>
       </div>
     </details>

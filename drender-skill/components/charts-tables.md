@@ -39,7 +39,7 @@
 | `visualization` | 与 [`<dr-sql>` 的 visualization](sql-evidence.md#visualization-配置) 完全相同的配置：`type`、`x`、`y`、`series`、`valueFormat`、`yDomain`、`height`、`color`、`colors`、`ariaLabel` 等。 |
 | `data.rows` | 对象数组（也兼容顶层 `rows`）。 |
 | `caption` | 可选，图表下方说明文字。 |
-| `notes` / `notesTitle` | 可选底部备注区，格式与证据卡相同。 |
+| `notes` | 可选底部读数要点列表，格式与证据卡相同；不渲染标题行。 |
 
 G2 支持的 `type`：`line`、`area`、`column`（竖向柱）、`bar`（横向条）、`pie`、`donut`、`scatter`，默认折线。另有 11 种 ECharts 扩展类型：`funnel`、`combo`、`waterfall`、`candlestick`/`kline`、`boxplot`、`heatmap`、`sankey`、`treemap`、`radar`、`gauge`、`map`，字段、示例与运行时说明见 [extended-charts.md](extended-charts.md)。
 
@@ -89,7 +89,7 @@ G2 支持的 `type`：`line`、`area`、`column`（竖向柱）、`bar`（横向
 | `maxHeight` | 可选，滚动容器最大高度（px），默认 420。表头在滚动时吸顶。 |
 | `defaultSort` | 可选初始排序 `{ "field": "timeout_rate", "direction": "desc" }`；字段必须存在于列中，方向 `asc`/`desc`。首次渲染即按此排序并设置 `aria-sort`。 |
 | `exportable` | 默认 `true`；工具栏显示「导出 CSV」「复制表格」两个按钮，`false` 隐藏。 |
-| `notes` / `notesTitle` | 可选底部备注区。 |
+| `notes` | 可选底部读数要点列表；不渲染标题行。 |
 | `caption` | 可选，用作表格的屏幕阅读器 caption（`<dr-sql>` 的数据页签会用标题自动生成）。 |
 
 ### 行为

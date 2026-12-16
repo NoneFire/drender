@@ -132,7 +132,7 @@ export function mountTriage(root, rawSpec, options = {}) {
       <li class="dr-triage-legend-pruned"><span class="dr-legend-dot" aria-hidden="true"></span>已剪枝</li>
       <li class="dr-triage-legend-root"><span class="dr-legend-dot" aria-hidden="true"></span>根因锁定</li>
     </ul>`;
-  const defaultHint = '点击任意节点，在下方查看它的详细排查过程与结论；选中只移动高亮，不改变节点状态。';
+  const defaultHint = '点击任意节点查看它的详细排查过程与结论；选中只移动高亮，不改变节点状态。';
 
   /* ---- main flow markup ------------------------------------------------- */
 
@@ -149,13 +149,9 @@ export function mountTriage(root, rawSpec, options = {}) {
       return `${titleRow}${process ? `<span class="dr-flow-summary">${escapeHtml(process)}</span>` : ''}`;
     }
     const titleRow = `<span class="dr-flow-row"><span class="dr-flow-title">${escapeHtml(row.label)}</span>${renderBadge(row)}</span>`;
-    if (row.tone === 'active' || row.tone === 'lead') {
-      return `${titleRow}
-        <span class="dr-flow-process"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}</span>
-        <span class="dr-flow-conclusion"><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
-    }
     return `${titleRow}
-      <span class="dr-flow-compact"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}<span class="dr-flow-arrow" aria-hidden="true"> → </span><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
+      <span class="dr-flow-process"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}</span>
+      <span class="dr-flow-conclusion"><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
   };
   const renderNode = (row, selected) => {
     const attrs = [
@@ -184,19 +180,21 @@ export function mountTriage(root, rawSpec, options = {}) {
       </div>
       ${legend}
     </header>
-    <div class="dr-triage-main">
-      <div class="dr-triage-flow-wrap">
-        <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
-          <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
-          <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
+    <div class="dr-triage-body">
+      <div class="dr-triage-main">
+        <div class="dr-triage-flow-wrap">
+          <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
+            <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
+            <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
+          </div>
+        </div>
+        <div class="dr-triage-foot">
+          <p class="dr-triage-selection" data-dr-triage-selection>${escapeHtml(initialHint)}</p>
+          ${spec.caption ? `<p class="dr-triage-caption">${escapeHtml(spec.caption)}</p>` : ''}
         </div>
       </div>
-      <div class="dr-triage-foot">
-        <p class="dr-triage-selection" data-dr-triage-selection>${escapeHtml(initialHint)}</p>
-        ${spec.caption ? `<p class="dr-triage-caption">${escapeHtml(spec.caption)}</p>` : ''}
-      </div>
+      <section class="dr-triage-detail" data-dr-triage-detail aria-label="所选节点的详细排查过程与结论"></section>
     </div>
-    <section class="dr-triage-detail" data-dr-triage-detail aria-label="所选节点的详细排查过程与结论"></section>
     <pre class="dr-sr-only" data-dr-triage-summary></pre>
     <div class="dr-sr-only" role="status" aria-live="polite" data-dr-triage-live></div>`;
 
@@ -276,7 +274,7 @@ export function mountTriage(root, rawSpec, options = {}) {
           <rect x="143" y="28" width="24" height="8" rx="4" fill="#D1FAE5"/>
         </svg>
       </div>
-      <p class="dr-triage-detail-lead">点击上方任意节点，查看该节点的详细排查过程</p>
+      <p class="dr-triage-detail-lead">点击任意节点，查看该节点的详细排查过程</p>
       <p class="dr-triage-detail-desc">每个节点都可以配置独立的详情内容：SQL 证据卡、数据明细、图表、指标卡或任意 HTML。选中后，这里会展示对应的过程、证据与结论。</p>
       <ul class="dr-triage-detail-hints" aria-label="详情区可放入的内容">
         <li>SQL 证据卡</li><li>数据明细</li><li>图表</li><li>自定义 HTML</li>

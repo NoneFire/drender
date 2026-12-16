@@ -5,7 +5,8 @@
 - **可视化**：AntV G2 图表（折线、面积、柱形、条形、环形、饼图、散点）。
 - **数据**：与图表同源的行。点击列名可排序（升序 → 降序 → 恢复原顺序）。
 - **SQL**：格式化展示的源端取数 SQL，带轻量语法高亮和「复制 SQL」按钮。
-- **底部备注（可选）**：声明了 `notes` 才渲染；可写口径、读数、提醒、来源、演示声明等。
+- **底部读数要点（可选）**：声明了 `notes` 才渲染；可写口径、读数、提醒、来源、演示声明等。底部直接显示带彩色圆点的条目列表，**不再渲染「备注」标题或文档图标**。
+- **超紧凑页签**：「可视化 / 数据 / SQL」三个页签的垂直内边距只有 2px / 3px，页签高度约 21px、贴近文字本身高度，紧贴下方内容分隔线；页签右侧的 revision 版本说明也同步缩小并底部对齐。
 
 它是 HTML 自定义元素，不是 Markdown 围栏。用 `<script type="application/json">` 传配置：
 
@@ -45,7 +46,6 @@
     "label": "源端取数 SQL · dws_pay_conversion_minute",
     "code": "-- 示例\nSELECT minute, conversion_rate, baseline_rate\nFROM dws_pay_conversion_minute\nWHERE minute BETWEEN '09:55' AND '10:00'\nORDER BY minute;"
   },
-  "notesTitle": "备注",
   "notes": [
     { "tone": "info", "label": "口径", "text": "支付转化率 = 支付成功订单数 ÷ 发起支付订单数。" },
     { "tone": "warning", "label": "演示数据", "text": "以上数值为合成演示。" }
@@ -69,7 +69,7 @@
 | `data` | object | 是 | `rows` 至少一行；`columns`、`dataset`、`updatedAt`、`maxHeight` 按需。 |
 | `sql` | object | 建议 | `dialect`、`label`、`code`。没有 `code` 时 SQL 页签禁用且不渲染备注以外的 SQL 面板；不建议缺省。 |
 | `notes` | string \| array | 否 | 不声明或空数组时，底部备注区完全不渲染。 |
-| `notesTitle` | string | 否 | 备注区标题，默认 `备注`。 |
+| `notesTitle` | — | 已废弃 | 不再渲染备注区标题；即使旧配置里保留该字段也会被忽略。底部只显示 `notes` 条目列表。 |
 
 ## `visualization` 配置
 
@@ -156,7 +156,7 @@
 
 - `tone` 只影响圆点颜色和提醒语气；`warning` 的标签为琥珀色，用于演示数据声明、口径限制、待复核事项。
 - 常见组合：口径 `info`、读数 `success`、边界或提醒 `warning`、来源 `source`、补充说明 `neutral`。
-- 底部备注始终显示在页签内容之外，因此切到数据或 SQL 页签时读者仍能看见口径与声明。
+- 底部备注始终显示在页签内容之外，因此切到数据或 SQL 页签时读者仍能看见口径与声明；视觉上只保留紧凑的条目列表（彩色小圆点 + 可选的加粗小标签 + 正文），没有任何「备注」字样或标题行。
 - 不想显示备注就删掉 `notes` 字段或传空数组；不会留下空白页脚。
 
 ## 行为与可访问性

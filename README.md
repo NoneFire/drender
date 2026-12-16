@@ -46,8 +46,8 @@ node drender-skill/scripts/check.mjs my-report.html
 | 类别 | 组件 | 说明 |
 | --- | --- | --- |
 | 报告外壳与静态展示 | `.dr-page` `.dr-hero` `.dr-section` `.dr-grid-*` `.dr-kpi-grid` `.dr-kpi` `.dr-findings` `.dr-callout` `.dr-defs` `.dr-checks` `.dr-badge` | 浅色纸面、响应式栅格、打印适配；静态 KPI、发现/标注/口径/质量清单 |
-| SQL 证据卡 | `<dr-sql>` | **可视化 / 数据 / SQL** 三页签 + 可选备注；G2 基础图表 / ECharts 扩展图表；同源可排序明细；高亮可复制 SQL |
-| 数据排查图 | `<dr-triage>` | **缩进推理流**（内置 DOM + SVG 树状连线）：桌面端所有卡片统一 720×70px，逐级向右缩进 50px，由圆角树状连接线表示父子关系，卡片内部不加装饰竖条；红色描边现象根、蓝色命中下钻、绿白聚焦根因、淡灰已剪枝、浅绿已锁定；点击节点只选中并在下方加载该节点自己的 `<template>` 详情（可内嵌 SQL 证据卡、图表、数据表、任意 HTML）与结论 |
+| SQL 证据卡 | `<dr-sql>` | **可视化 / 数据 / SQL** 超紧凑三页签（约 21px 高、贴近文字）+ 可选读数要点列表（不显示「备注」标题）；G2 基础图表 / ECharts 扩展图表；同源可排序明细；高亮可复制 SQL |
+| 数据排查图 | `<dr-triage>` | **缩进推理流**（内置 DOM + SVG 树状连线）：每个非根节点的标题、过程、结论分三行，同一布局内所有卡片等宽等高；宽容器（≥1040px）主流程在左、详情在右左右并排，窄容器上下展示；圆角树状连接线按状态着色，卡片内部无装饰竖条；点击节点只选中并加载该节点自己的 `<template>` 详情（可内嵌 SQL 证据卡、图表、数据表、任意 HTML）与结论 |
 | 指标与 JSON 数据组件 | `data-dr-metrics` `<dr-metric>` `<dr-kpi>` `<dr-findings>` `<dr-ranking>` `<dr-pivot>` `<dr-provenance>` `<dr-quality>` | 指标一次声明多处复用；KPI 卡、发现卡、排行、交叉表、口径、质量检查 |
 | 图表与独立数据表 | `<dr-chart>` `<dr-table>` | G2 基础图表 + ECharts 11 种扩展图表；原生可排序、导出 CSV、复制表格 |
 | 说明与图示 | `<dr-code>` `<dr-mermaid>` `<dr-infographic>` `<dr-t8>` `<dr-excalidraw>` | 折叠代码块、Mermaid 流程图、Infographic 信息图、T8 叙述文本、Excalidraw 轻量只读 SVG |
