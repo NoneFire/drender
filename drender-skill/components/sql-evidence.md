@@ -1,12 +1,12 @@
 # SQL 证据卡 · `<dr-sql>`
 
-一张卡里放三类可互相复核的证据，用一个页签条切换：
+一张卡里最多放三类可互相复核的证据，按需组合，不必每张卡都凑齐：
 
-- **可视化**：AntV G2 图表（折线、面积、柱形、条形、环形、饼图、散点）。
-- **数据**：与图表同源的行。点击列名可排序（升序 → 降序 → 恢复原顺序）。
-- **SQL**：格式化展示的源端取数 SQL，带轻量语法高亮和「复制 SQL」按钮。
+- **可视化（可选）**：AntV G2 图表（折线、面积、柱形、条形、环形、饼图、散点）。不声明 `visualization` 时完全不出现可视化页签。
+- **数据（按需）**：与图表同源的行。点击列名可排序（升序 → 降序 → 恢复原顺序）。有可视化或数据页签时，`data.rows` 必须至少一行。
+- **SQL（可选）**：格式化展示的源端取数 SQL，带轻量语法高亮和「复制 SQL」按钮。没有非空 `sql.code` 时不出现 SQL 页签，不再显示禁用的空页签。
 - **底部读数要点（可选）**：声明了 `notes` 才渲染；可写口径、读数、提醒、来源、演示声明等。底部直接显示带彩色圆点的条目列表，**不再渲染「备注」标题或文档图标**。
-- **超紧凑页签**：「可视化 / 数据 / SQL」三个页签的垂直内边距只有 2px / 3px，页签高度约 21px、贴近文字本身高度，紧贴下方内容分隔线；页签右侧的 revision 版本说明也同步缩小并底部对齐。
+- **超紧凑页签**：有两个或更多可用视图时才渲染页签条；页签高度约 21px、贴近文字本身高度，紧贴下方内容分隔线；页签右侧的 revision 版本说明也同步缩小并底部对齐。只剩一个视图时直接展示该视图内容，不画无意义的单页签条。
 
 它是 HTML 自定义元素，不是 Markdown 围栏。用 `<script type="application/json">` 传配置：
 
@@ -57,6 +57,69 @@
 
 `id` 写在 `<dr-sql>` 上，就可以作为证据锚点：`<a class="dr-evidence-link" href="#ev-conversion">证据 01</a>`。
 
+## 按需组合视图
+
+可视化、数据、SQL 三者可以同时出现，也可以只出现其中一部分。常用组合：
+
+| 想要的效果 | 写法 | 实际渲染 |
+| --- | --- | --- |
+| 图 + 明细 + SQL | 同时提供 `visualization`、`data.rows`、`sql.code` | 三个页签，默认选中「可视化」 |
+| 只核对数据和 SQL（最常用精简组合） | 只提供 `data` 与 `sql`，省略整个 `visualization`；或写 `"views": ["data", "sql"]` | 只有「数据 / SQL」两个页签，默认选中「数据」；不渲染可视化页签，这张卡也不挂载图表 |
+| 看图 + 明细，不放 SQL | 提供 `visualization` 与 `data`，省略 `sql` 或写 `"views": ["visualization", "data"]` | 只有「可视化 / 数据」两个页签 |
+| 只要图和同源明细数据、不显示数据页 | 三者配置都存在，但写 `"views": ["visualization"]` 或 `"views": ["visualization", "sql"]` | 只渲染明确选择的视图；`data.rows` 仍作为图表数据源参与校验 |
+| 只有数据或只有 SQL | 只提供 `data`（或只提供 `sql.code`） | 不渲染页签条，直接展示数据表或 SQL 面板 |
+
+规则：
+
+1. **省略 `views` 时按内容自动推断。** `visualization` 是非空对象就有「可视化」，`data.rows` 非空就有「数据」，`sql.code` 非空就有「SQL」。顺序固定为「可视化 → 数据 → SQL」。
+2. **显式 `views` 可以进一步裁剪。** 它是字符串数组，可选值为 `"visualization"`（简写 `"viz"`）、`"data"`、`"sql"`；重复项自动去重。请求了某视图却没有对应内容（如 `views:["data","sql"]` 但缺少 `data.rows` 或 `sql.code`）时，`check.mjs` 与运行时都会报错。`views: []` 或没有提供任何内容同样报错。
+3. **不声明 `visualization` 是最简单的「数据 + SQL」写法。** 不需要空图表配置或 `views`；反之如果想保留图表配置却暂时不展示，可以用 `views` 将它隐藏，此时校验器和合成器都只检查实际启用的视图，不会为这张卡引入图表运行时。
+4. **页签只在有多个视图时出现。** 单视图直接展示；`notes` 无论有几种视图，都固定在页签内容下方。
+
+只出现数据和 SQL：
+
+```html
+<dr-sql id="ev-channel-raw">
+<script type="application/json">
+{
+  "kicker": "证据 · 直接核对",
+  "title": "各收单通道支付超时率",
+  "data": {
+    "dataset": "dws_pay_channel_health",
+    "columns": [
+      { "key": "channel", "label": "收单通道", "format": { "style": "text" } },
+      { "key": "timeout_rate", "label": "支付超时率", "format": { "style": "percent", "decimals": 1 } }
+    ],
+    "rows": [
+      { "channel": "ApplePay", "timeout_rate": 0.642 },
+      { "channel": "云闪付", "timeout_rate": 0.021 }
+    ]
+  },
+  "sql": {
+    "dialect": "mysql",
+    "label": "源端取数 SQL · dws_pay_channel_health",
+    "code": "SELECT acquirer_channel AS channel,\n       ROUND(SUM(timeout_cnt) / NULLIF(SUM(pay_cnt), 0), 4) AS timeout_rate\nFROM dws_pay_channel_health\nWHERE dt = '2026-10-16'\nGROUP BY 1\nORDER BY timeout_rate DESC;"
+  },
+  "notes": [
+    { "tone": "warning", "label": "演示数据", "text": "以上数值与 SQL 均为合成演示。" }
+  ]
+}
+</script>
+</dr-sql>
+```
+
+显式限定子集：
+
+```json
+{
+  "title": "保留图表配置，但只展示图与 SQL",
+  "views": ["visualization", "sql"],
+  "visualization": { "type": "line", "x": "minute", "y": "conversion_rate" },
+  "data": { "rows": [{ "minute": "10:00", "conversion_rate": 0.706 }] },
+  "sql": { "dialect": "mysql", "code": "SELECT minute, conversion_rate FROM dws_pay_conversion_minute" }
+}
+```
+
 ## 顶层字段
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -65,9 +128,10 @@
 | `title` | string | 是 | 卡片标题，写结论而不是字段名。 |
 | `subtitle` | string | 否 | 一句话交代读图方法和时间粒度。 |
 | `revision` | string | 否 | 显示在页签条右侧的快照版本或更新时间。 |
-| `visualization` | object | 是 | 可视化配置，详见下文。 |
-| `data` | object | 是 | `rows` 至少一行；`columns`、`dataset`、`updatedAt`、`maxHeight` 按需。 |
-| `sql` | object | 建议 | `dialect`、`label`、`code`。没有 `code` 时 SQL 页签禁用且不渲染备注以外的 SQL 面板；不建议缺省。 |
+| `views` | string[] | 否 | 明确选择要渲染的视图：`"visualization"`（或 `"viz"`）、`"data"`、`"sql"` 的任意非空子集。省略时按提供的内容推断。 |
+| `visualization` | object | 条件 | 可视化配置，详见下文。只有想显示图表时才需要；省略则无「可视化」页签。 |
+| `data` | object | 条件 | `rows`：有可视化或数据页签时至少一行；只显示 SQL 时可省略。`columns`、`dataset`、`updatedAt`、`maxHeight` 按需。 |
+| `sql` | object | 可选 | `dialect`、`label`、`code`。没有非空 `code` 时不渲染 SQL 页签；需要 SQL 复核时请提供。 |
 | `notes` | string \| array | 否 | 不声明或空数组时，底部备注区完全不渲染。 |
 | `notesTitle` | — | 已废弃 | 不再渲染备注区标题；即使旧配置里保留该字段也会被忽略。底部只显示 `notes` 条目列表。 |
 
@@ -161,8 +225,8 @@
 
 ## 行为与可访问性
 
-- 页签使用 ARIA `tablist / tab / tabpanel`，`aria-selected` 与 `hidden` 同步；支持鼠标、Enter/Space，以及左右方向键、Home、End。
-- 切回可视化页签会触发表格重绘和图表自适应。
+- 有两个或更多视图时，页签使用 ARIA `tablist / tab / tabpanel`，`aria-selected` 与 `hidden` 同步，`tabindex` 只在当前页签为 `0`；支持鼠标、Enter/Space，以及左右方向键、Home、End。只有一个视图时不出现 `tablist`，面板以带 `aria-label` 的 `region` 呈现。渲染后的 `.dr-sql` 带 `data-dr-views="viz data sql"` 一类的属性，记录当前实际启用的视图。
+- 只为启用的视图初始化组件：启用可视化才调用图表渲染，启用数据才挂载可排序表格，启用 SQL 才绑定复制按钮；切回可视化页签会刷新图表尺寸。
 - 数据表使用真实 `<table>`、`scope="col"`、排序按钮与 `aria-sort`；所有单元格文本经 HTML 转义。
 - 图表容器和画布由 AntV G2 在同一张卡内渲染；无数据时显示空状态，配置错误时显示可读的错误卡而不是空白。
-- 不依赖网络、数据库或第三方 CDN；离线单文件即可使用全部页签与复制降级逻辑（无 Clipboard API 时回退到选中文本并尝试 `execCommand`）。
+- 不依赖网络、数据库或第三方 CDN；离线单文件即可使用已启用的视图与复制降级逻辑（无 Clipboard API 时回退到选中文本并尝试 `execCommand`）。合成器只对实际启用的可视化视图按需内联 G2 / ECharts；省略可视化或通过 `views` 隐藏它时，卡片只使用核心 UI 运行时。

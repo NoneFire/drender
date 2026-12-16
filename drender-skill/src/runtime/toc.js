@@ -59,6 +59,8 @@ class DrTocElement extends HTMLElement {
     if (!targets.length) { this.hidden = true; return; }
     let activeId = '';
     let ticking = false;
+    let pinnedId = '';
+    let pinTimer = 0;
     const setActive = (id, scrollLink = false) => {
       if (!id || id === activeId) return;
       activeId = id;
@@ -81,8 +83,14 @@ class DrTocElement extends HTMLElement {
       const threshold = nav.getBoundingClientRect().bottom + 56;
       let current = targets[0].id;
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-        // The last section can be shorter than the remaining viewport; at page bottom it is the active one.
-        current = targets[targets.length - 1].id;
+        // 页面底部可能同时露出最后几节；选当前视口中可见面积最大的一节。
+        const navBottom = nav.getBoundingClientRect().bottom;
+        let bestVisible = -1;
+        for (const target of targets) {
+          const rect = target.element.getBoundingClientRect();
+          const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, navBottom));
+          if (visible > bestVisible) { bestVisible = visible; current = target.id; }
+        }
       } else {
         for (const target of targets) {
           if (target.element.getBoundingClientRect().top <= threshold) current = target.id;
@@ -91,18 +99,51 @@ class DrTocElement extends HTMLElement {
       }
       setActive(current, true);
     };
+    const armPinRelease = (delay = 200) => {
+      clearTimeout(pinTimer);
+      pinTimer = setTimeout(() => { pinnedId = ''; pinTimer = 0; }, delay);
+    };
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
-      requestAnimationFrame(update);
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (pinnedId) { armPinRelease(); return; }
+        update();
+      });
     };
-    const onResize = () => { activeId = ''; onScroll(); };
-    for (const target of targets) target.link.addEventListener('click', () => setActive(target.id));
+    const onResize = () => { activeId = ''; pinnedId = ''; clearTimeout(pinTimer); onScroll(); };
+    const scrollTopFor = (element) => {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const docTop = element.getBoundingClientRect().top + window.scrollY;
+      const height = element.getBoundingClientRect().height;
+      const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 56;
+      const wanted = docTop - margin;
+      if (wanted <= maxScroll) return Math.max(0, wanted);
+      // 末尾几节较短时，区块顶部无法滚到导航下方。若页面底部已经能完整看到它，就停在底部；
+      // 否则把它贴到视口下沿，避免点击后被推出屏幕。
+      const topAtBottom = docTop - maxScroll;
+      const bottomAtBottom = topAtBottom + height;
+      const safeTop = nav.getBoundingClientRect().bottom + 6;
+      if (topAtBottom >= safeTop && bottomAtBottom <= window.innerHeight + 1) return maxScroll;
+      return Math.max(0, Math.min(maxScroll, docTop + height - window.innerHeight + 14));
+    };
+    for (const target of targets) target.link.addEventListener('click', (event) => {
+      event.preventDefault();
+      pinnedId = target.id;
+      clearTimeout(pinTimer);
+      pinTimer = setTimeout(() => { pinnedId = ''; pinTimer = 0; }, 700);
+      setActive(target.id, true);
+      try { history.pushState(null, '', `#${target.id}`); } catch { window.location.hash = target.id; }
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: scrollTopFor(target.element), behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     this.__cleanup = () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      clearTimeout(pinTimer);
     };
     setActive(targets[0].id);
     requestAnimationFrame(update);

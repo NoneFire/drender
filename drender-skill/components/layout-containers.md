@@ -99,6 +99,7 @@
   { "id": "summary", "label": "概览" },
   { "id": "root-cause", "label": "根因证据" },
   { "id": "investigation", "label": "排查图" },
+  { "id": "test-cases", "label": "测试用例" },
   { "id": "review", "label": "口径与质量" }
 ] }
 </script>
@@ -108,11 +109,11 @@
 - **位置与外观**：放在 `<main class="dr-page">` 的第一个子节点；`.dr-toc { position: sticky; top: 8px; z-index: 60; }` 让整条半透明白色导航在滚动时吸附在视口顶部，带毛玻璃背景与轻投影。桌面高度约 36px、圆角 13px；移动端约 34px、圆角 11px。
 - **品牌区**：`data-title` 显示在左侧品牌位，`data-badge` 是紧随其后的浅蓝小胶囊（如「组件图鉴」「支付增长」），移动端自动隐藏徽标以给标签留空间。Logo 与九宫格点阵由 CSS 绘制，无需图片。
 - **标签区**：每个条目显示 `01` 等小号序号与短标签（示例见下）。标签默认灰色，悬停浅灰底；当前章节变为浅蓝底、蓝色内描边与深蓝文字，并设置 `aria-current="location"`。
-- **滚动联动（scroll-spy）**：监听 `scroll` / `resize` 并用 `requestAnimationFrame` 节流；把当前滚动位置上方最近的一个章节判为激活项。点击标签后立即切换激活态并平滑跳到对应 `#id` 锚点；移动端横向标签栏会自动把激活标签滚到中间。`.dr-section` 的 `scroll-margin-top` 为 56px（移动 50px），跳转后标题不被粘性导航挡住。
+- **滚动联动（scroll-spy）**：监听 `scroll` / `resize` 并用 `requestAnimationFrame` 节流；常规滚动时把越过导航阈值的最近一个章节判为激活项。页面底部若同时露出最后几节，则选视口内可见面积最大的一节，而不是机械地选最后一项。点击标签后立即切换并保持该激活态，平滑跳到对应 `#id` 锚点并写入 hash；移动端横向标签栏会自动把激活标签弹到中间。对于靠近页尾、顶部无法滚到导航下方的短章节，运行时改为把它对齐到视口下沿并保持其高亮，避免点击后被推出屏幕或错误高亮下一节。`.dr-section` 的 `scroll-margin-top` 为 56px（移动 50px），常规跳转后标题不被粘性导航挡住。
 - **响应式与溢出**：导航始终在文档流与视口中居中于 `.dr-page` 内容宽度；标签区 `overflow-x:auto`、隐藏滚动条、支持触控横向滑动与键盘 Tab，不会撑出页面横向滚动。打印时隐藏。
 - **配置方式**：可以像上面一样用 JSON `items` 显式指定短标签，`id` 对应章节/标题的 DOM id，`label` 写 2–8 个字的导航词；省略 JSON 时会自动收集 `.dr-page .dr-section[id]` 的标题（可用标题或 section 上的 `data-nav` 提供短标签），再收集带 `id` 的独立 h2/h3。没有有效目标时组件隐藏。
 
 ## 运行时提示
 
 - 提示条、折叠、分栏、仪表盘栅格全部是纯 CSS，不需要 JavaScript，也不需要额外依赖。
-- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 128 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。
+- `<dr-toc>` 由核心运行时注册；只使用 `<dr-toc>` 的静态页面 compose 也会内联约 150 KB 的核心运行时（不含任何 AntV/ECharts 引擎）。

@@ -54,7 +54,7 @@
     <div class="dr-section-head">
       <div>
         <h2 class="dr-section-title">证据与明细</h2>
-        <p class="dr-section-desc">图、表、SQL 同源，可切换复核。</p>
+        <p class="dr-section-desc">按需展示可视化、数据与 SQL；只核对明细和取数时可直接省略 visualization。</p>
       </div>
     </div>
     <dr-sql id="ev-example">
@@ -64,7 +64,8 @@
     </dr-sql>
   </section>
 
-  数据排查页再加入 <dr-triage>，完整结构见 components/triage-tree.md。
+  数据排查页再加入 <dr-triage>，完整结构见 components/triage-tree.md；
+  必要时在排查图下加 <dr-testmap>，按同一棵排查树列数据测试用例，字段见 components/testmap.md。
   -->
 
   <footer class="dr-footer-rule">

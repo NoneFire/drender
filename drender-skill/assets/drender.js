@@ -1184,7 +1184,7 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
       <span class="dr-flow-process"><span class="dr-flow-key">过程：</span>${escapeHtml(process)}</span>
       <span class="dr-flow-conclusion"><span class="dr-flow-key">结论：</span>${escapeHtml(conclusion)}</span>`;
     };
-    const renderNode = (row, selected) => {
+    const renderNode2 = (row, selected) => {
       const attrs = [
         `class="dr-flow-node dr-flow-node--${row.tone}${selected ? " is-selected" : ""}"`,
         `data-dr-node-id="${escapeHtml(row.id)}"`,
@@ -1196,9 +1196,9 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
       const tag = selectable ? "button" : "div";
       return `<${tag} ${attrs.join(" ")}>${renderNodeInner(row)}</${tag}>`;
     };
-    const renderBranch = (row) => {
-      const kids = row.children.length ? `<div class="dr-flow-children">${row.children.map((child) => `<div class="dr-flow-item" data-dr-flow-item="${escapeHtml(child.id)}">${renderBranch(child)}</div>`).join("")}</div>` : "";
-      return `<div class="dr-flow-branch" data-dr-branch="${escapeHtml(row.id)}">${renderNode(row, false)}${kids}</div>`;
+    const renderBranch2 = (row) => {
+      const kids = row.children.length ? `<div class="dr-flow-children">${row.children.map((child) => `<div class="dr-flow-item" data-dr-flow-item="${escapeHtml(child.id)}">${renderBranch2(child)}</div>`).join("")}</div>` : "";
+      return `<div class="dr-flow-branch" data-dr-branch="${escapeHtml(row.id)}">${renderNode2(row, false)}${kids}</div>`;
     };
     const initialHint = String(spec.selectionHint ?? defaultHint);
     root.innerHTML = `<header class="dr-triage-head">
@@ -1213,7 +1213,7 @@ ${fmt(p.value, valueFormat)}`, fontSize: 12, color: "#FFFFFF", fontWeight: 600, 
         <div class="dr-triage-flow-wrap">
           <div class="dr-flow-canvas" data-dr-flow-canvas role="group" aria-label="${escapeHtml(title)}的缩进推理流程">
             <svg class="dr-flow-lines" aria-hidden="true" focusable="false"></svg>
-            <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch(rootRow)}</div>
+            <div class="dr-flow-tree" data-dr-flow-tree>${renderBranch2(rootRow)}</div>
           </div>
         </div>
         <div class="dr-triage-foot">
@@ -1474,6 +1474,328 @@ ${lines.join("\n")}${extra}`;
     return controller;
   }
 
+  // drender-skill/src/runtime/testmap.js
+  var PALETTE2 = ["blue", "teal", "amber", "rose", "violet", "cyan", "emerald", "orange"];
+  var TONES = {
+    blue: { rail: "#3b82f6", accent: "#2563eb" },
+    teal: { rail: "#14b8a6", accent: "#0d9488" },
+    amber: { rail: "#f59e0b", accent: "#d97706" },
+    rose: { rail: "#fb7185", accent: "#e11d48" },
+    violet: { rail: "#8b5cf6", accent: "#7c3aed" },
+    cyan: { rail: "#0ea5e9", accent: "#0284c7" },
+    emerald: { rail: "#10b981", accent: "#059669" },
+    orange: { rail: "#fb923c", accent: "#ea580c" }
+  };
+  var RESULTS = {
+    pass: "通过",
+    fail: "未通过",
+    pending: "待执行",
+    blocked: "阻塞"
+  };
+  var RESULT_ICONS = {
+    pass: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.7 8.2l2.1 2.1 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fail: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    pending: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.4V8l2.3 1.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    blocked: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5 8h6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>'
+  };
+  var PRIORITY_PATTERN = /^P[0-3]$/;
+  var mapCounter = 0;
+  var fmt3 = (value) => String(Number(Number(value).toFixed(2)));
+  function subtreeWeight(node) {
+    return 1 + node.children.reduce((total, child) => total + subtreeWeight(child), 0);
+  }
+  function normalizeTree2(spec) {
+    const rawRoot = spec && typeof spec.root === "object" && !Array.isArray(spec.root) ? spec.root : null;
+    if (!rawRoot) return { error: "缺少 root 中心主题配置。" };
+    if (typeof rawRoot.label !== "string" || !rawRoot.label.trim()) return { error: "root.label 必须是非空字符串。" };
+    let autoId = 0;
+    const seen = /* @__PURE__ */ new Set();
+    const visit = (raw, depth, parentId, inherited) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("每个节点都必须是对象。");
+      if (typeof raw.label !== "string" || !raw.label.trim()) throw new Error(`第 ${autoId + 1} 个节点缺少 label。`);
+      let id;
+      if (raw.id === void 0 || raw.id === null) {
+        do {
+          id = `topic-${++autoId}`;
+        } while (seen.has(id));
+      } else {
+        id = String(raw.id);
+      }
+      if (!id.trim()) throw new Error("节点 id 不能为空。");
+      if (seen.has(id)) throw new Error(`节点 id 重复："${id}"。`);
+      seen.add(id);
+      const children = raw.children === void 0 ? [] : raw.children;
+      if (!Array.isArray(children)) throw new Error(`节点 ${id} 的 children 必须是数组。`);
+      if (depth > 0) {
+        if (typeof raw.code !== "string" || !raw.code.trim()) throw new Error(`节点 ${id} 缺少 code（用例编号）。`);
+        if (typeof raw.expected !== "string" || !raw.expected.trim()) throw new Error(`节点 ${id} 缺少 expected（预期断言）。`);
+        if (typeof raw.priority !== "string" || !PRIORITY_PATTERN.test(raw.priority)) throw new Error(`节点 ${id} 的 priority 必须是 P0、P1、P2 或 P3。`);
+        if (raw.result !== void 0 && !Object.prototype.hasOwnProperty.call(RESULTS, raw.result)) throw new Error(`节点 ${id} 的 result 不支持 "${raw.result}"。`);
+      }
+      return {
+        id,
+        raw,
+        label: raw.label,
+        depth,
+        parentId,
+        tone: inherited,
+        side: null,
+        children: children.map((child) => visit(child, depth + 1, id, depth === 0 ? null : inherited)),
+        rows: null
+      };
+    };
+    let root;
+    try {
+      root = visit(rawRoot, 0, null, null);
+    } catch (error) {
+      return { error: error && error.message ? error.message : String(error) };
+    }
+    const topChildren = root.children;
+    topChildren.forEach((child, index) => {
+      child.tone = child.raw.color && TONES[child.raw.color] ? child.raw.color : PALETTE2[index % PALETTE2.length];
+    });
+    const weights = { left: 0, right: 0 };
+    topChildren.forEach((child) => {
+      const explicit = child.raw.side === "left" || child.raw.side === "right" ? child.raw.side : null;
+      if (explicit) {
+        child.side = explicit;
+        weights[explicit] += subtreeWeight(child);
+      }
+    });
+    topChildren.forEach((child) => {
+      if (child.side) return;
+      const side = weights.left < weights.right ? "left" : weights.right < weights.left ? "right" : "right";
+      child.side = side;
+      weights[side] += subtreeWeight(child);
+    });
+    const rows = [];
+    const rootRow = { id: root.id, node: root, depth: 0, parentId: null, tone: null, side: null, children: [] };
+    const assign = (item, row, side, tone) => {
+      item.side = side;
+      item.tone = tone;
+      row.side = side;
+      row.tone = tone;
+      row.children = item.children.map((child) => {
+        const childRow = { id: child.id, node: child, depth: child.depth, parentId: item.id, tone, side, children: [] };
+        rows.push(childRow);
+        return assign(child, childRow, side, tone);
+      });
+      return row;
+    };
+    topChildren.forEach((child, index) => {
+      const toneName = child.tone || PALETTE2[index % PALETTE2.length];
+      const row = { id: child.id, node: child, depth: child.depth, parentId: root.id, tone: toneName, side: child.side, children: [] };
+      rows.push(row);
+      rootRow.children.push(row);
+      assign(child, row, child.side, toneName);
+    });
+    return { root, rootRow, rows, error: null };
+  }
+  function renderResult(result) {
+    if (!result) return "";
+    return `<span class="dr-tm-result dr-tm-result--${result}">${RESULT_ICONS[result]}<span>${RESULTS[result]}</span></span>`;
+  }
+  function renderNode(row) {
+    const { node, depth } = row;
+    if (depth === 0) {
+      const eyebrow = node.raw.eyebrow ? `<span class="dr-tm-root-eyebrow">${escapeHtml(node.raw.eyebrow)}</span>` : "";
+      const meta = node.raw.meta ? `<span class="dr-tm-root-meta">${escapeHtml(node.raw.meta)}</span>` : "";
+      return `<div class="dr-tm-node dr-tm-node--root" data-dr-tm-node="${escapeHtml(node.id)}" data-dr-tm-depth="0">${eyebrow}<span class="dr-tm-root-label">${escapeHtml(node.label)}</span>${meta}</div>`;
+    }
+    const primary = depth === 1;
+    const code = `<span class="dr-tm-code">${escapeHtml(node.raw.code)}</span>`;
+    const priority = `<span class="dr-tm-priority dr-tm-priority--${node.raw.priority.toLowerCase()}">${escapeHtml(node.raw.priority)}</span>`;
+    const result = renderResult(node.raw.result);
+    return `<div class="dr-tm-node ${primary ? "dr-tm-node--primary" : "dr-tm-node--case"} dr-tm-tone-${row.tone}" data-dr-tm-node="${escapeHtml(node.id)}" data-dr-tm-depth="${depth}" data-dr-tm-tone="${row.tone}">
+      <div class="dr-tm-node-meta">${code}${priority}${result}</div>
+      <div class="dr-tm-label">${escapeHtml(node.label)}</div>
+      <div class="dr-tm-expected"><span class="dr-tm-expected-key">预期</span><span>${escapeHtml(node.raw.expected)}</span></div>
+    </div>`;
+  }
+  function renderBranch(row) {
+    const node = renderNode(row);
+    if (!row.children.length) return `<div class="dr-tm-branch dr-tm-branch--${row.side}" data-dr-tm-branch="${escapeHtml(row.id)}">${node}</div>`;
+    const children = `<div class="dr-tm-children">${row.children.map((child) => renderBranch(child)).join("")}</div>`;
+    return `<div class="dr-tm-branch dr-tm-branch--${row.side}" data-dr-tm-branch="${escapeHtml(row.id)}">${row.side === "left" ? `${children}${node}` : `${node}${children}`}</div>`;
+  }
+  function outlineText(rootRow) {
+    const lines = [];
+    const walk = (row, level) => {
+      const { node } = row;
+      if (row.depth === 0) {
+        lines.push(`[中心主题] ${node.label}${node.raw.meta ? `（${node.raw.meta}）` : ""}`);
+      } else {
+        const result = node.raw.result ? ` · ${RESULTS[node.raw.result]}` : "";
+        lines.push(`${"  ".repeat(level - 1)}- ${node.raw.code} [${node.raw.priority}${result}] ${node.label}；预期：${node.raw.expected}`);
+      }
+      row.children.forEach((child) => walk(child, level + 1));
+    };
+    walk(rootRow, 0);
+    return lines.join("\n");
+  }
+  function mountTestmap(root, rawSpec) {
+    if (!root) return void 0;
+    const spec = rawSpec || {};
+    const uid = ++mapCounter;
+    const normalized = normalizeTree2(spec);
+    if (normalized.error) {
+      const box = document.createElement("div");
+      box.className = "dr-card dr-component-error";
+      box.setAttribute("role", "alert");
+      box.innerHTML = `<strong>组件配置有误</strong><span>${escapeHtml(normalized.error)}</span>`;
+      root.replaceChildren(box);
+      return void 0;
+    }
+    const { rootRow, rows } = normalized;
+    const title = String(spec.title || "数据测试用例图");
+    const titleId = `dr-testmap-title-${uid}`;
+    root.classList.add("dr-testmap");
+    root.setAttribute("aria-labelledby", titleId);
+    const caseRows = rows;
+    const usedResults = [...new Set(caseRows.map((row) => row.node.raw.result).filter(Boolean))];
+    const legend = usedResults.length ? `<ul class="dr-testmap-legend" aria-label="用例结果图例">${usedResults.map((result) => `<li class="dr-tm-legend-item dr-tm-result--${result}">${RESULT_ICONS[result]}<span>${RESULTS[result]}</span></li>`).join("")}</ul>` : "";
+    const priorityCounts = ["P0", "P1", "P2", "P3"].map((priority) => ({ priority, count: caseRows.filter((row) => row.node.raw.priority === priority).length })).filter((entry) => entry.count);
+    const maxDepth = rows.reduce((max, row) => Math.max(max, row.depth), 0);
+    const summaryBits = [
+      `<span><strong>${caseRows.length}</strong> 条用例</span>`,
+      `<span><strong>${maxDepth}</strong> 层分支</span>`,
+      ...priorityCounts.map((entry) => `<span class="dr-tm-summary-priority dr-tm-priority--${entry.priority.toLowerCase()}">${entry.priority} <strong>${entry.count}</strong></span>`)
+    ];
+    const leftRows = rootRow.children.filter((row) => row.side === "left");
+    const rightRows = rootRow.children.filter((row) => row.side === "right");
+    root.innerHTML = `<header class="dr-testmap-head">
+      <div class="dr-testmap-heading">
+        <div class="dr-testmap-title-line">
+          <h3 class="dr-testmap-title" id="${titleId}">${escapeHtml(title)}</h3>
+          ${spec.revision ? `<span class="dr-testmap-revision">${escapeHtml(spec.revision)}</span>` : ""}
+        </div>
+        ${spec.subtitle ? `<p class="dr-testmap-sub">${escapeHtml(spec.subtitle)}</p>` : ""}
+      </div>
+      ${legend}
+    </header>
+    <div class="dr-testmap-scroll" data-dr-testmap-scroll role="group" aria-label="${escapeHtml(title)}；可用方向键或触控横向平移画布">
+      <div class="dr-testmap-board" data-dr-testmap-board aria-hidden="true">
+        <svg class="dr-testmap-lines" aria-hidden="true" focusable="false"></svg>
+        <div class="dr-tm-side dr-tm-side--left" data-dr-tm-side="left">${leftRows.map((row) => renderBranch(row)).join("")}</div>
+        ${renderNode(rootRow)}
+        <div class="dr-tm-side dr-tm-side--right" data-dr-tm-side="right">${rightRows.map((row) => renderBranch(row)).join("")}</div>
+      </div>
+    </div>
+    <footer class="dr-testmap-foot">
+      ${spec.caption ? `<p class="dr-testmap-caption">${escapeHtml(spec.caption)}</p>` : ""}
+      <span class="dr-testmap-pan-hint" aria-hidden="true">左右滑动查看全图</span>
+      <div class="dr-testmap-summary">${summaryBits.join("")}</div>
+    </footer>
+    <pre class="dr-sr-only" data-dr-testmap-outline>${escapeHtml(outlineText(rootRow))}</pre>`;
+    const board = root.querySelector("[data-dr-testmap-board]");
+    const scroller = root.querySelector("[data-dr-testmap-scroll]");
+    const linesSvg = root.querySelector(".dr-testmap-lines");
+    const nodeEls = new Map(Array.from(root.querySelectorAll("[data-dr-tm-node]")).map((element) => [element.dataset.drTmNode, element]));
+    const rootNodeEl = nodeEls.get(rootRow.id);
+    let destroyed = false;
+    let railFrame = 0;
+    let resizeObserver;
+    const viewportEvents = new AbortController();
+    let centered = false;
+    let lastClientWidth = 0;
+    const boardRectOf = (element, boardRect) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - boardRect.left,
+        right: rect.right - boardRect.left,
+        top: rect.top - boardRect.top,
+        bottom: rect.bottom - boardRect.top,
+        cy: rect.top - boardRect.top + rect.height / 2,
+        width: rect.width,
+        height: rect.height
+      };
+    };
+    const drawRails = () => {
+      if (destroyed || !board || !linesSvg || !board.isConnected) return;
+      const boardRect = board.getBoundingClientRect();
+      if (!boardRect.width) return;
+      const paths = [];
+      for (const row of rows) {
+        if (!row.parentId) continue;
+        const parent = nodeEls.get(row.parentId);
+        const child = nodeEls.get(row.id);
+        if (!parent || !child) continue;
+        const p = boardRectOf(parent, boardRect);
+        const c = boardRectOf(child, boardRect);
+        const toRight = c.left >= p.right - 1;
+        const toLeft = c.right <= p.left + 1;
+        if (!toRight && !toLeft) continue;
+        const sx = toRight ? p.right : p.left;
+        const ex = toRight ? c.left : c.right;
+        const dx = ex - sx;
+        const c1 = sx + dx * 0.48;
+        const c2 = ex - dx * 0.48;
+        const d = `M ${fmt3(sx)} ${fmt3(p.cy)} C ${fmt3(c1)} ${fmt3(p.cy)} ${fmt3(c2)} ${fmt3(c.cy)} ${fmt3(ex)} ${fmt3(c.cy)}`;
+        const tone = TONES[row.tone] || TONES.blue;
+        const primary = row.depth === 1;
+        paths.push(`<path d="${d}" fill="none" stroke="${tone.rail}" stroke-width="${primary ? "2.8" : "1.9"}" stroke-linecap="round" opacity="${primary ? "0.94" : "0.86"}"/>`);
+      }
+      const width = board.offsetWidth;
+      const height = board.offsetHeight;
+      linesSvg.setAttribute("width", width);
+      linesSvg.setAttribute("height", height);
+      linesSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      linesSvg.innerHTML = paths.join("");
+    };
+    const updateOverflow = () => {
+      if (destroyed || !scroller) return;
+      const width = scroller.clientWidth;
+      const overflow = scroller.scrollWidth > width + 1;
+      root.classList.toggle("is-scrollable", overflow);
+      if (overflow) scroller.setAttribute("tabindex", "0");
+      else scroller.removeAttribute("tabindex");
+      if (!centered || Math.abs(width - lastClientWidth) > 1) {
+        if (overflow && rootNodeEl) {
+          const scrollerRect = scroller.getBoundingClientRect();
+          const rootRect = rootNodeEl.getBoundingClientRect();
+          const rootCenter = rootRect.left - scrollerRect.left + scroller.scrollLeft + rootRect.width / 2;
+          scroller.scrollLeft = Math.max(0, Math.round(rootCenter - width / 2));
+        }
+        lastClientWidth = width;
+        centered = true;
+      }
+    };
+    const scheduleRails = () => {
+      if (destroyed || railFrame) return;
+      railFrame = requestAnimationFrame(() => {
+        railFrame = 0;
+        try {
+          updateOverflow();
+          drawRails();
+        } catch {
+        }
+      });
+    };
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(scheduleRails);
+      resizeObserver.observe(board);
+      resizeObserver.observe(scroller);
+    }
+    window.addEventListener("resize", scheduleRails, { passive: true, signal: viewportEvents.signal });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleRails).catch(() => {
+    });
+    scheduleRails();
+    const controller = {
+      rows,
+      rootRow,
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        if (railFrame) cancelAnimationFrame(railFrame);
+        if (resizeObserver) resizeObserver.disconnect();
+        viewportEvents.abort();
+      },
+      redraw: scheduleRails
+    };
+    root.__drTestmap = controller;
+    return controller;
+  }
+
   // drender-skill/src/runtime/components-extra.js
   var extraUid = 0;
   var nextId = (p) => `${p}-x${++extraUid}`;
@@ -1656,10 +1978,10 @@ ${lines.join("\n")}${extra}`;
       const columnTotal = spec.columnTotal === true;
       const rowLabel = typeof spec.rowsLabel === "string" ? spec.rowsLabel : rowField;
       const columnLabel = typeof spec.columnsLabel === "string" ? spec.columnsLabel : columnField;
-      const fmt3 = (value) => value === void 0 ? "—" : formatMetricValue(value, holder, "auto");
+      const fmt4 = (value) => value === void 0 ? "—" : formatMetricValue(value, holder, "auto");
       const head = `<tr><th scope="col" class="dr-pivot-corner">${escapeHtml(rowLabel)} \\ ${escapeHtml(columnLabel)}</th>${columnKeys.map((key) => `<th scope="col">${escapeHtml(key)}</th>`).join("")}${rowTotal ? '<th scope="col" class="dr-pivot-total-head">合计</th>' : ""}</tr>`;
-      const body = rowKeys.map((rowKey, rowIndex) => `<tr><th scope="row">${escapeHtml(rowKey)}</th>${columnKeys.map((columnKey) => `<td>${escapeHtml(fmt3(cell(rowKey, columnKey)))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt3(rowTotals[rowIndex]))}</td>` : ""}</tr>`).join("");
-      const footer = columnTotal ? `<tfoot><tr><th scope="row">合计</th>${columnTotals.map((value) => `<td>${escapeHtml(fmt3(value))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt3(grandTotal))}</td>` : ""}</tr></tfoot>` : "";
+      const body = rowKeys.map((rowKey, rowIndex) => `<tr><th scope="row">${escapeHtml(rowKey)}</th>${columnKeys.map((columnKey) => `<td>${escapeHtml(fmt4(cell(rowKey, columnKey)))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt4(rowTotals[rowIndex]))}</td>` : ""}</tr>`).join("");
+      const footer = columnTotal ? `<tfoot><tr><th scope="row">合计</th>${columnTotals.map((value) => `<td>${escapeHtml(fmt4(value))}</td>`).join("")}${rowTotal ? `<td class="dr-pivot-total">${escapeHtml(fmt4(grandTotal))}</td>` : ""}</tr></tfoot>` : "";
       this.innerHTML = `<section class="dr-card dr-pivot-card" aria-labelledby="${id}-title">
       ${header({ ...spec, title: spec.title === void 0 ? "交叉表" : spec.title }, `${id}-title`)}
       <div class="dr-card-body">${rows.length && rowKeys.length && columnKeys.length ? `<div class="dr-table-wrap dr-pivot-wrap"><table class="dr-pivot-table"><caption class="dr-sr-only">${escapeHtml(spec.title || "交叉表")}</caption><thead>${head}</thead><tbody>${body}</tbody>${footer}</table></div>` : empty}</div>
@@ -2111,6 +2433,8 @@ ${lines.join("\n")}${extra}`;
       }
       let activeId = "";
       let ticking = false;
+      let pinnedId = "";
+      let pinTimer = 0;
       const setActive = (id, scrollLink = false) => {
         if (!id || id === activeId) return;
         activeId = id;
@@ -2133,7 +2457,16 @@ ${lines.join("\n")}${extra}`;
         const threshold = nav.getBoundingClientRect().bottom + 56;
         let current = targets[0].id;
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-          current = targets[targets.length - 1].id;
+          const navBottom = nav.getBoundingClientRect().bottom;
+          let bestVisible = -1;
+          for (const target of targets) {
+            const rect = target.element.getBoundingClientRect();
+            const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, navBottom));
+            if (visible > bestVisible) {
+              bestVisible = visible;
+              current = target.id;
+            }
+          }
         } else {
           for (const target of targets) {
             if (target.element.getBoundingClientRect().top <= threshold) current = target.id;
@@ -2142,21 +2475,67 @@ ${lines.join("\n")}${extra}`;
         }
         setActive(current, true);
       };
+      const armPinRelease = (delay = 200) => {
+        clearTimeout(pinTimer);
+        pinTimer = setTimeout(() => {
+          pinnedId = "";
+          pinTimer = 0;
+        }, delay);
+      };
       const onScroll = () => {
         if (ticking) return;
         ticking = true;
-        requestAnimationFrame(update);
+        requestAnimationFrame(() => {
+          ticking = false;
+          if (pinnedId) {
+            armPinRelease();
+            return;
+          }
+          update();
+        });
       };
       const onResize = () => {
         activeId = "";
+        pinnedId = "";
+        clearTimeout(pinTimer);
         onScroll();
       };
-      for (const target of targets) target.link.addEventListener("click", () => setActive(target.id));
+      const scrollTopFor = (element) => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const docTop = element.getBoundingClientRect().top + window.scrollY;
+        const height = element.getBoundingClientRect().height;
+        const margin = parseFloat(getComputedStyle(element).scrollMarginTop) || 56;
+        const wanted = docTop - margin;
+        if (wanted <= maxScroll) return Math.max(0, wanted);
+        const topAtBottom = docTop - maxScroll;
+        const bottomAtBottom = topAtBottom + height;
+        const safeTop = nav.getBoundingClientRect().bottom + 6;
+        if (topAtBottom >= safeTop && bottomAtBottom <= window.innerHeight + 1) return maxScroll;
+        return Math.max(0, Math.min(maxScroll, docTop + height - window.innerHeight + 14));
+      };
+      for (const target of targets) target.link.addEventListener("click", (event) => {
+        event.preventDefault();
+        pinnedId = target.id;
+        clearTimeout(pinTimer);
+        pinTimer = setTimeout(() => {
+          pinnedId = "";
+          pinTimer = 0;
+        }, 700);
+        setActive(target.id, true);
+        try {
+          history.pushState(null, "", `#${target.id}`);
+        } catch {
+          window.location.hash = target.id;
+        }
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: scrollTopFor(target.element), behavior: reduceMotion ? "auto" : "smooth" });
+      });
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onResize, { passive: true });
       this.__cleanup = () => {
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onResize);
+        clearTimeout(pinTimer);
       };
       setActive(targets[0].id);
       requestAnimationFrame(update);
@@ -2288,6 +2667,12 @@ ${lines.join("\n")}${extra}`;
   function chartAriaLabel(title, viz) {
     return viz && viz.ariaLabel ? String(viz.ariaLabel) : `${title} 可视化图表`;
   }
+  var SQL_VIEWS = [
+    { key: "visualization", name: "viz", label: "可视化" },
+    { key: "data", name: "data", label: "数据" },
+    { key: "sql", name: "sql", label: "SQL" }
+  ];
+  var SQL_VIEW_ALIASES = { visualization: "visualization", viz: "visualization", data: "data", sql: "sql" };
   var DrSqlElement = class extends HTMLElement {
     connectedCallback() {
       if (this.__drMounted) return;
@@ -2305,59 +2690,91 @@ ${lines.join("\n")}${extra}`;
       const datasetName = String(data.dataset || sql.name || "");
       const dialect = String(sql.dialect || "sql");
       const rowCount = rows.length;
+      if (spec.visualization !== void 0 && spec.visualization !== null && (typeof spec.visualization !== "object" || Array.isArray(spec.visualization))) return componentError(this, "visualization 必须是对象。");
+      if (spec.visualization && typeof spec.visualization === "object" && !Array.isArray(spec.visualization) && !Object.keys(spec.visualization).length) return componentError(this, "visualization 不能是空对象；不需要图表时请省略该字段。");
+      if (spec.data !== void 0 && spec.data !== null && (typeof spec.data !== "object" || Array.isArray(spec.data))) return componentError(this, "data 必须是对象。");
+      if (spec.views === void 0 && spec.data !== void 0 && spec.data !== null && !rowCount) return componentError(this, "data.rows 至少需要一行。");
+      if (spec.sql !== void 0 && spec.sql !== null && (typeof spec.sql !== "object" || Array.isArray(spec.sql))) return componentError(this, "sql 必须是对象。");
+      if (sql.code !== void 0 && typeof sql.code !== "string") return componentError(this, "sql.code 必须是字符串。");
       const metaBits = [`<span>${rowCount.toLocaleString("zh-CN")} 行</span>`];
       if (data.updatedAt) metaBits.push(`<span>数据截至 ${escapeHtml(data.updatedAt)}</span>`);
       if (data.dataset) metaBits.push(`<span>数据集 <code>${escapeHtml(data.dataset)}</code></span>`);
-      const tabs = [
-        { name: "viz", label: "可视化" },
-        { name: "data", label: "数据" },
-        { name: "sql", label: "SQL" }
-      ];
-      const tabButtons = tabs.map((tab, index) => {
-        const disabled = tab.name === "sql" && !hasSql;
-        return `<button type="button" class="dr-tab" role="tab" id="${id}-tab-${tab.name}" aria-controls="${id}-panel-${tab.name}" aria-selected="${index === 0 ? "true" : "false"}" tabindex="${index === 0 ? "0" : "-1"}" data-dr-tab="${tab.name}"${disabled ? ' disabled title="本组件未提供 SQL"' : ""}>${tab.label}</button>`;
-      }).join("");
-      this.innerHTML = `<section class="dr-card dr-sql" aria-labelledby="${id}-title">
-      ${renderHeader({ kicker: spec.kicker, title, subtitle: spec.subtitle }, `${id}-title`)}
-      <div class="dr-tabs-bar">
+      const hasViz = viz && !Array.isArray(viz) && Object.keys(viz).length > 0;
+      const hasData = rowCount > 0;
+      const available = { visualization: hasViz, data: hasData, sql: hasSql };
+      let activeViews;
+      if (spec.views !== void 0) {
+        if (!Array.isArray(spec.views) || !spec.views.length) return componentError(this, 'views 必须是非空数组，例如 ["data", "sql"]。');
+        const requested = /* @__PURE__ */ new Set();
+        for (const raw of spec.views) {
+          const key = SQL_VIEW_ALIASES[String(raw).toLowerCase()];
+          if (!key) return componentError(this, `views 包含不支持的视图 "${raw}"，可用值为 visualization、data、sql。`);
+          requested.add(key);
+        }
+        const missing = [...requested].filter((key) => !available[key]);
+        if (missing.length) {
+          const reason = missing.includes("visualization") && !hasViz ? "缺少 visualization 配置" : missing.includes("data") ? "缺少 data.rows 数据行" : "缺少 sql.code";
+          return componentError(this, `views 请求了 ${missing.join("、")}，但${reason}。`);
+        }
+        activeViews = SQL_VIEWS.filter((view) => requested.has(view.key));
+      } else {
+        activeViews = SQL_VIEWS.filter((view) => available[view.key]);
+      }
+      if (!activeViews.length) return componentError(this, "至少需要提供 visualization、data 或 sql 之一。");
+      const singleView = activeViews.length === 1;
+      const activeNames = new Set(activeViews.map((view) => view.name));
+      const tabButtons = activeViews.map((tab, index) => `<button type="button" class="dr-tab" role="tab" id="${id}-tab-${tab.name}" aria-controls="${id}-panel-${tab.name}" aria-selected="${index === 0 ? "true" : "false"}" tabindex="${index === 0 ? "0" : "-1"}" data-dr-tab="${tab.name}">${tab.label}</button>`).join("");
+      const panelRole = (view, index) => singleView ? `role="region" aria-label="${escapeHtml(view.label)}"` : `role="tabpanel" aria-labelledby="${id}-tab-${view.name}"`;
+      const panelAttrs = (view, index) => `id="${id}-panel-${view.name}" ${panelRole(view, index)} data-dr-panel="${view.name}"${index === 0 ? "" : " hidden"}`;
+      const tabbar = singleView ? "" : `<div class="dr-tabs-bar">
         <div class="dr-tabs" role="tablist" aria-label="${escapeHtml(title)} 视图切换">${tabButtons}</div>
         <div class="dr-tabs-note">${spec.revision ? escapeHtml(spec.revision) : ""}</div>
-      </div>
+      </div>`;
+      const headerActions = singleView && spec.revision ? `<span class="dr-single-revision">${escapeHtml(spec.revision)}</span>` : "";
+      this.innerHTML = `<section class="dr-card dr-sql" aria-labelledby="${id}-title" data-dr-views="${activeViews.map((view) => view.name).join(" ")}">
+      ${renderHeader({ kicker: spec.kicker, title, subtitle: spec.subtitle, actions: headerActions }, `${id}-title`)}
+      ${tabbar}
       <div class="dr-tab-panels">
-        <div class="dr-tab-panel dr-viz-panel" id="${id}-panel-viz" role="tabpanel" aria-labelledby="${id}-tab-viz" data-dr-panel="viz">
+        ${hasViz && activeNames.has("viz") ? `<div class="dr-tab-panel dr-viz-panel" ${panelAttrs(activeViews.find((view) => view.name === "viz"), activeViews.findIndex((view) => view.name === "viz"))}>
           <div class="dr-chart-canvas" data-dr-chart-canvas role="img" aria-label="${escapeHtml(chartAriaLabel(title, viz))}"></div>
-        </div>
-        <div class="dr-tab-panel" id="${id}-panel-data" role="tabpanel" aria-labelledby="${id}-tab-data" data-dr-panel="data" hidden>
+        </div>` : ""}
+        ${hasData && activeNames.has("data") ? `<div class="dr-tab-panel" ${panelAttrs(activeViews.find((view) => view.name === "data"), activeViews.findIndex((view) => view.name === "data"))}>
           <div class="dr-data-meta">${metaBits.join("")}<span class="dr-data-sort-hint">点击列名可排序</span></div>
           <div data-dr-table-host></div>
-        </div>
-        <div class="dr-tab-panel" id="${id}-panel-sql" role="tabpanel" aria-labelledby="${id}-tab-sql" data-dr-panel="sql" hidden>
-          ${hasSql ? `<div class="dr-sql-panel">
+        </div>` : ""}
+        ${hasSql && activeNames.has("sql") ? `<div class="dr-tab-panel" ${panelAttrs(activeViews.find((view) => view.name === "sql"), activeViews.findIndex((view) => view.name === "sql"))}>
+          <div class="dr-sql-panel">
             <div class="dr-sql-bar">
               <span class="dr-sql-dialect">${escapeHtml(dialect)}</span>
               <span class="dr-sql-label">${escapeHtml(sql.label || (datasetName ? `源端取数 SQL · ${datasetName}` : "源端取数 SQL"))}</span>
               <button type="button" class="dr-copy-btn" data-dr-copy="复制 SQL" aria-label="复制 SQL">复制 SQL</button>
             </div>
             <pre class="dr-code" tabindex="0"><code class="language-sql">${highlightSql(sql.code)}</code></pre>
-          </div>` : '<div class="dr-view-empty">本组件未提供 SQL。</div>'}
-        </div>
+          </div>
+        </div>` : ""}
       </div>
       ${renderNotes(spec.notes)}
     </section>`;
       const root = this.querySelector(".dr-sql");
-      const canvas = root.querySelector("[data-dr-chart-canvas]");
-      renderChart(canvas, viz, rows);
-      const tableHost = root.querySelector("[data-dr-table-host]");
-      mountTable(tableHost, {
-        columns,
-        rows,
-        caption: `${title} 数据`,
-        maxHeight: Number(data.maxHeight) || 360
-      });
-      wireTabs(root, (name) => {
-        if (name === "viz") requestAnimationFrame(() => refreshCharts());
-      });
-      wireCopy(root);
+      if (activeNames.has("viz")) {
+        const canvas = root.querySelector("[data-dr-chart-canvas]");
+        renderChart(canvas, viz, rows);
+      }
+      if (activeNames.has("data")) {
+        const tableHost = root.querySelector("[data-dr-table-host]");
+        mountTable(tableHost, {
+          columns,
+          rows,
+          caption: `${title} 数据`,
+          maxHeight: Number(data.maxHeight) || 360
+        });
+      }
+      if (!singleView) {
+        wireTabs(root, (name) => {
+          if (name === "viz") requestAnimationFrame(() => refreshCharts());
+        });
+      }
+      if (activeNames.has("sql")) wireCopy(root);
       this.__drRoot = root;
     }
     disconnectedCallback() {
@@ -2509,12 +2926,29 @@ ${lines.join("\n")}${extra}`;
       }
     }
   };
+  var DrTestmapElement = class extends HTMLElement {
+    connectedCallback() {
+      if (this.__drMounted) return;
+      this.__drMounted = true;
+      const { spec, error } = readSpec3(this);
+      if (error) return componentError(this, error);
+      mountTestmap(this, spec);
+      this.__drRoot = this.querySelector(".dr-testmap") || this;
+    }
+    disconnectedCallback() {
+      try {
+        this.__drRoot?.__drTestmap?.destroy?.();
+      } catch {
+      }
+    }
+  };
   if (typeof window !== "undefined" && typeof customElements !== "undefined") {
     const definitions = [
       ["dr-sql", DrSqlElement],
       ["dr-chart", DrChartElement],
       ["dr-table", DrTableElement],
       ["dr-triage", DrTriageElement],
+      ["dr-testmap", DrTestmapElement],
       ["dr-metric", DrMetricElement],
       ["dr-kpi", DrKpiElement],
       ["dr-ranking", DrRankingElement],

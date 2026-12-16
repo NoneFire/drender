@@ -17,6 +17,9 @@ const FORMATS = new Set(['auto', 'number', 'percent', 'percentage-points', 'curr
 const TONES = new Set(['info', 'warning', 'success', 'source', 'neutral']);
 const STATUSES = new Set(['active', 'pruned', 'root-cause']);
 const BADGE_TONES = new Set(['green', 'blue', 'red', 'amber', 'neutral']);
+const TESTMAP_PRIORITIES = new Set(['P0', 'P1', 'P2', 'P3']);
+const TESTMAP_RESULTS = new Set(['pass', 'fail', 'pending', 'blocked']);
+const TESTMAP_COLORS = new Set(['blue', 'teal', 'amber', 'rose', 'violet', 'cyan', 'emerald', 'orange']);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isNum = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -159,16 +162,55 @@ function checkNotes(errors, where, notes) {
 }
 
 function checkSql(errors, spec) {
-  const rows = Array.isArray(spec.data?.rows) ? spec.data.rows : [];
   const where = 'dr-sql';
-  if (!rows.length) errors.push(`${where}: data.rows must contain at least one row`);
-  checkVisualization(errors, `${where}.visualization`, spec.visualization || {}, rows);
-  if (spec.data && spec.data.columns !== undefined) checkColumns(errors, `${where}.data`, spec.data.columns, rows);
-  checkNotes(errors, where, spec.notes);
+  const viewAliases = { visualization: 'visualization', viz: 'visualization', data: 'data', sql: 'sql' };
+  const viewOrder = ['visualization', 'data', 'sql'];
+  const dataProvided = spec.data !== undefined && spec.data !== null;
+  const data = isObject(spec.data) ? spec.data : {};
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const viz = isObject(spec.visualization) ? spec.visualization : null;
+  const hasViz = Boolean(viz && Object.keys(viz).length);
+  const hasData = rows.length > 0;
+  const hasSql = isObject(spec.sql) && typeof spec.sql.code === 'string' && spec.sql.code.trim() !== '';
+  const available = { visualization: hasViz, data: hasData, sql: hasSql };
+
+  if (dataProvided && !isObject(spec.data)) errors.push(`${where}: data must be an object`);
+  if (spec.data !== undefined && isObject(spec.data) && spec.data.rows !== undefined && !Array.isArray(spec.data.rows)) errors.push(`${where}.data.rows must be an array`);
+  if (spec.visualization !== undefined && spec.visualization !== null && !isObject(spec.visualization)) errors.push(`${where}.visualization must be an object`);
+  if (viz && !Object.keys(viz).length) errors.push(`${where}.visualization must not be empty`);
   if (spec.sql !== undefined) {
     if (!isObject(spec.sql)) errors.push(`${where}: sql must be an object`);
     else if (spec.sql.code !== undefined && typeof spec.sql.code !== 'string') errors.push(`${where}: sql.code must be a string`);
   }
+
+  let requested = null;
+  if (spec.views !== undefined) {
+    if (!Array.isArray(spec.views) || !spec.views.length) {
+      errors.push(`${where}.views: must be a non-empty array of "visualization" | "data" | "sql"`);
+    } else {
+      requested = new Set();
+      spec.views.forEach((raw, index) => {
+        const key = typeof raw === 'string' ? viewAliases[raw.toLowerCase()] : undefined;
+        if (!key) errors.push(`${where}.views[${index}]: unknown view ${JSON.stringify(raw)} (use "visualization" | "data" | "sql")`);
+        else requested.add(key);
+      });
+      for (const key of viewOrder) {
+        if (!requested.has(key) || available[key]) continue;
+        const missing = key === 'visualization' ? `${where}.visualization is required for the requested visualization view` : key === 'data' ? `${where}.data.rows must contain at least one row for the requested data view` : `${where}.sql.code is required for the requested SQL view`;
+        errors.push(missing);
+      }
+    }
+  }
+
+  const active = requested
+    ? new Set(viewOrder.filter((key) => requested.has(key) && available[key]))
+    : new Set(viewOrder.filter((key) => key === 'data' ? dataProvided : available[key]));
+  if (!requested && !active.size && !errors.length) errors.push(`${where}: provide at least one of visualization, data or sql`);
+  if (active.has('visualization')) checkVisualization(errors, `${where}.visualization`, viz || {}, rows);
+  if ((active.has('data') || active.has('visualization')) && !hasData) errors.push(`${where}: data.rows must contain at least one row`);
+  if (active.has('data') && data.columns !== undefined) checkColumns(errors, `${where}.data`, data.columns, rows);
+  checkNotes(errors, where, spec.notes);
+  return viewOrder.filter((key) => active.has(key));
 }
 
 function checkChart(errors, spec) {
@@ -264,6 +306,48 @@ function checkTriage(errors, spec) {
   return { nodes, leaves };
 }
 
+function checkTestmap(errors, spec) {
+  const where = 'dr-testmap';
+  for (const key of ['title', 'subtitle', 'caption', 'revision']) if (spec[key] !== undefined && typeof spec[key] !== 'string') errors.push(`${where}: ${key} must be a string`);
+  if (!isObject(spec.root)) { errors.push(`${where}: root is required`); return { cases: 0, depth: 0 }; }
+  const ids = new Set();
+  let cases = 0;
+  let maxDepth = 0;
+  const walk = (node, depth, path) => {
+    if (!isObject(node)) { errors.push(`${path}: node must be an object`); return; }
+    if (typeof node.label !== 'string' || !node.label.trim()) errors.push(`${path}: label is required`);
+    if (node.id !== undefined) {
+      if (typeof node.id !== 'string' || !node.id.trim()) errors.push(`${path}: id must be a non-empty string`);
+      else if (ids.has(node.id)) errors.push(`${path}: duplicate node id "${node.id}"`);
+      else ids.add(node.id);
+    }
+    if (node.children !== undefined && !Array.isArray(node.children)) errors.push(`${path}: children must be an array`);
+    const children = Array.isArray(node.children) ? node.children : [];
+    if (depth === 0) {
+      for (const key of ['eyebrow', 'meta']) if (node[key] !== undefined && typeof node[key] !== 'string') errors.push(`${path}.${key}: must be a string`);
+      if (!children.length) errors.push(`${where}: root.children must contain at least one branch`);
+    } else {
+      cases += 1;
+      maxDepth = Math.max(maxDepth, depth);
+      if (typeof node.code !== 'string' || !node.code.trim()) errors.push(`${path}: code is required (test case id such as TC-01)`);
+      if (typeof node.expected !== 'string' || !node.expected.trim()) errors.push(`${path}: expected is required (the assertion this data test checks)`);
+      if (typeof node.priority !== 'string' || !TESTMAP_PRIORITIES.has(node.priority)) errors.push(`${path}: priority must be P0 | P1 | P2 | P3`);
+      if (node.result !== undefined && !TESTMAP_RESULTS.has(node.result)) errors.push(`${path}: result must be pass | fail | pending | blocked`);
+    }
+    if (node.side !== undefined) {
+      if (depth !== 1) errors.push(`${path}: side is only allowed on top-level branches`);
+      else if (node.side !== 'left' && node.side !== 'right') errors.push(`${path}: side must be left | right`);
+    }
+    if (node.color !== undefined) {
+      if (depth !== 1) errors.push(`${path}: color is only allowed on top-level branches`);
+      else if (typeof node.color !== 'string' || !TESTMAP_COLORS.has(node.color)) errors.push(`${path}: color must be one of ${[...TESTMAP_COLORS].join(' | ')}`);
+    }
+    children.forEach((child, index) => walk(child, depth + 1, `${path}.children[${index}]`));
+  };
+  walk(spec.root, 0, '$.root');
+  return { cases, depth: maxDepth };
+}
+
 
 function stripScripts(html) { return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''); }
 
@@ -273,7 +357,7 @@ async function checkFile(file) {
   const markup = html.replace(/<!--[\s\S]*?-->/g, '');
   const errors = [];
   const stats = [];
-  const pattern = /<(dr-sql|dr-chart|dr-table|dr-triage|dr-kpi|dr-ranking|dr-pivot|dr-findings|dr-provenance|dr-quality|dr-code|dr-mermaid|dr-infographic|dr-t8|dr-excalidraw)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  const pattern = /<(dr-sql|dr-chart|dr-table|dr-triage|dr-testmap|dr-kpi|dr-ranking|dr-pivot|dr-findings|dr-provenance|dr-quality|dr-code|dr-mermaid|dr-infographic|dr-t8|dr-excalidraw)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
   const templatePattern = /<template\b([^>]*)>([\s\S]*?)<\/template>/gi;
   let count = 0;
 
@@ -295,9 +379,10 @@ async function checkFile(file) {
       try { spec = JSON.parse(json[1]); } catch (error) { errors.push(`${label}: invalid JSON — ${error.message}`); nestedErrors += errors.length - errorsBefore; continue; }
       if (!isObject(spec)) { errors.push(`${label}: config must be a JSON object`); nestedErrors += errors.length - errorsBefore; continue; }
       if (tag === 'dr-sql') {
-        checkSql(errors, spec);
+        const views = checkSql(errors, spec);
         const rows = spec.data?.rows?.length || 0;
-        stats.push(`${label}: ${rows} rows, chart=${String(spec.visualization?.type || 'line')}, sql=${spec.sql?.code ? 'yes' : 'disabled'}, notes=${spec.notes ? (Array.isArray(spec.notes) ? spec.notes.length : 1) : 0}`);
+        const viewLabel = { visualization: 'viz', data: 'data', sql: 'sql' };
+        stats.push(`${label}: ${rows} rows, views=${views.map((view) => viewLabel[view]).join('+') || 'none'}, chart=${views.includes('visualization') ? String(spec.visualization?.type || 'line') : 'off'}, notes=${spec.notes ? (Array.isArray(spec.notes) ? spec.notes.length : 1) : 0}`);
       } else if (tag === 'dr-chart') {
         checkChart(errors, spec);
         stats.push(`${label}: chart=${String(spec.visualization?.type || 'line')}`);
@@ -337,6 +422,9 @@ async function checkFile(file) {
         if (newNodeErrors) stats.push(`${label}: ${newNodeErrors} error(s)`);
         nestedErrors += errors.length - errorsBefore;
         continue;
+      } else if (tag === 'dr-testmap') {
+        const info = checkTestmap(errors, spec);
+        stats.push(`${label}: ${info.cases} case(s), ${info.depth} level(s)`);
       } else {
         checkExtraComponent(errors, tag, spec);
         stats.push(`${label}: ok`);

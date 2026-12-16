@@ -1,10 +1,11 @@
 /**
  * drender-skill 的 HTML 组件（自定义元素）
  *
- *   <dr-sql>     证据卡：可视化 / 数据 / SQL 三视图 + 底部可选备注
+ *   <dr-sql>     证据卡：可视化 / 数据 / SQL 按需组合 + 底部可选备注
  *   <dr-chart>   独立 AntV G2 图表卡
  *   <dr-table>   可排序数据表卡
  *   <dr-triage>  数据排查图（缩进推理流 + 可自定义的节点详情模板）
+ *   <dr-testmap> 数据测试用例图（XMind 风格思维导图）
  *
  * 每个元素内部放一段 <script type="application/json"> 配置；运行时负责水合。
  */
@@ -13,6 +14,7 @@ import { highlightSql } from './sql-highlight.js';
 import { disposeChart, refreshCharts, renderChart } from './charts.js';
 import { mountTable } from './table.js';
 import { mountTriage } from './triage.js';
+import { mountTestmap } from './testmap.js';
 import { DrCodeElement, DrFindingsElement, DrKpiElement, DrMetricElement, DrPivotElement, DrProvenanceElement, DrQualityElement, DrRankingElement } from './components-extra.js';
 import { DrExcalidrawElement, DrInfographicElement, DrMermaidElement, DrT8Element } from './diagrams.js';
 import { DrTocElement } from './toc.js';
@@ -144,6 +146,13 @@ function chartAriaLabel(title, viz) {
 }
 
 /** <dr-sql> ---------------------------------------------------------------- */
+const SQL_VIEWS = [
+  { key: 'visualization', name: 'viz', label: '可视化' },
+  { key: 'data', name: 'data', label: '数据' },
+  { key: 'sql', name: 'sql', label: 'SQL' },
+];
+const SQL_VIEW_ALIASES = { visualization: 'visualization', viz: 'visualization', data: 'data', sql: 'sql' };
+
 class DrSqlElement extends HTMLElement {
   connectedCallback() {
     if (this.__drMounted) return;
@@ -162,63 +171,97 @@ class DrSqlElement extends HTMLElement {
     const datasetName = String(data.dataset || sql.name || '');
     const dialect = String(sql.dialect || 'sql');
     const rowCount = rows.length;
+    if (spec.visualization !== undefined && spec.visualization !== null && (typeof spec.visualization !== 'object' || Array.isArray(spec.visualization))) return componentError(this, 'visualization 必须是对象。');
+    if (spec.visualization && typeof spec.visualization === 'object' && !Array.isArray(spec.visualization) && !Object.keys(spec.visualization).length) return componentError(this, 'visualization 不能是空对象；不需要图表时请省略该字段。');
+    if (spec.data !== undefined && spec.data !== null && (typeof spec.data !== 'object' || Array.isArray(spec.data))) return componentError(this, 'data 必须是对象。');
+    if (spec.views === undefined && spec.data !== undefined && spec.data !== null && !rowCount) return componentError(this, 'data.rows 至少需要一行。');
+    if (spec.sql !== undefined && spec.sql !== null && (typeof spec.sql !== 'object' || Array.isArray(spec.sql))) return componentError(this, 'sql 必须是对象。');
+    if (sql.code !== undefined && typeof sql.code !== 'string') return componentError(this, 'sql.code 必须是字符串。');
     const metaBits = [`<span>${rowCount.toLocaleString('zh-CN')} 行</span>`];
     if (data.updatedAt) metaBits.push(`<span>数据截至 ${escapeHtml(data.updatedAt)}</span>`);
     if (data.dataset) metaBits.push(`<span>数据集 <code>${escapeHtml(data.dataset)}</code></span>`);
 
-    const tabs = [
-      { name: 'viz', label: '可视化' },
-      { name: 'data', label: '数据' },
-      { name: 'sql', label: 'SQL' },
-    ];
+    const hasViz = viz && !Array.isArray(viz) && Object.keys(viz).length > 0;
+    const hasData = rowCount > 0;
+    const available = { visualization: hasViz, data: hasData, sql: hasSql };
+    let activeViews;
+    if (spec.views !== undefined) {
+      if (!Array.isArray(spec.views) || !spec.views.length) return componentError(this, 'views 必须是非空数组，例如 ["data", "sql"]。');
+      const requested = new Set();
+      for (const raw of spec.views) {
+        const key = SQL_VIEW_ALIASES[String(raw).toLowerCase()];
+        if (!key) return componentError(this, `views 包含不支持的视图 "${raw}"，可用值为 visualization、data、sql。`);
+        requested.add(key);
+      }
+      const missing = [...requested].filter((key) => !available[key]);
+      if (missing.length) {
+        const reason = missing.includes('visualization') && !hasViz ? '缺少 visualization 配置' : missing.includes('data') ? '缺少 data.rows 数据行' : '缺少 sql.code';
+        return componentError(this, `views 请求了 ${missing.join('、')}，但${reason}。`);
+      }
+      activeViews = SQL_VIEWS.filter((view) => requested.has(view.key));
+    } else {
+      activeViews = SQL_VIEWS.filter((view) => available[view.key]);
+    }
+    if (!activeViews.length) return componentError(this, '至少需要提供 visualization、data 或 sql 之一。');
+    const singleView = activeViews.length === 1;
+    const activeNames = new Set(activeViews.map((view) => view.name));
 
-    const tabButtons = tabs.map((tab, index) => {
-      const disabled = tab.name === 'sql' && !hasSql;
-      return `<button type="button" class="dr-tab" role="tab" id="${id}-tab-${tab.name}" aria-controls="${id}-panel-${tab.name}" aria-selected="${index === 0 ? 'true' : 'false'}" tabindex="${index === 0 ? '0' : '-1'}" data-dr-tab="${tab.name}"${disabled ? ' disabled title="本组件未提供 SQL"' : ''}>${tab.label}</button>`;
-    }).join('');
-
-    this.innerHTML = `<section class="dr-card dr-sql" aria-labelledby="${id}-title">
-      ${renderHeader({ kicker: spec.kicker, title, subtitle: spec.subtitle }, `${id}-title`)}
-      <div class="dr-tabs-bar">
+    const tabButtons = activeViews.map((tab, index) => `<button type="button" class="dr-tab" role="tab" id="${id}-tab-${tab.name}" aria-controls="${id}-panel-${tab.name}" aria-selected="${index === 0 ? 'true' : 'false'}" tabindex="${index === 0 ? '0' : '-1'}" data-dr-tab="${tab.name}">${tab.label}</button>`).join('');
+    const panelRole = (view, index) => singleView
+      ? `role="region" aria-label="${escapeHtml(view.label)}"`
+      : `role="tabpanel" aria-labelledby="${id}-tab-${view.name}"`;
+    const panelAttrs = (view, index) => `id="${id}-panel-${view.name}" ${panelRole(view, index)} data-dr-panel="${view.name}"${index === 0 ? '' : ' hidden'}`;
+    const tabbar = singleView ? '' : `<div class="dr-tabs-bar">
         <div class="dr-tabs" role="tablist" aria-label="${escapeHtml(title)} 视图切换">${tabButtons}</div>
         <div class="dr-tabs-note">${spec.revision ? escapeHtml(spec.revision) : ''}</div>
-      </div>
+      </div>`;
+    const headerActions = singleView && spec.revision ? `<span class="dr-single-revision">${escapeHtml(spec.revision)}</span>` : '';
+
+    this.innerHTML = `<section class="dr-card dr-sql" aria-labelledby="${id}-title" data-dr-views="${activeViews.map((view) => view.name).join(' ')}">
+      ${renderHeader({ kicker: spec.kicker, title, subtitle: spec.subtitle, actions: headerActions }, `${id}-title`)}
+      ${tabbar}
       <div class="dr-tab-panels">
-        <div class="dr-tab-panel dr-viz-panel" id="${id}-panel-viz" role="tabpanel" aria-labelledby="${id}-tab-viz" data-dr-panel="viz">
+        ${hasViz && activeNames.has('viz') ? `<div class="dr-tab-panel dr-viz-panel" ${panelAttrs(activeViews.find((view) => view.name === 'viz'), activeViews.findIndex((view) => view.name === 'viz'))}>
           <div class="dr-chart-canvas" data-dr-chart-canvas role="img" aria-label="${escapeHtml(chartAriaLabel(title, viz))}"></div>
-        </div>
-        <div class="dr-tab-panel" id="${id}-panel-data" role="tabpanel" aria-labelledby="${id}-tab-data" data-dr-panel="data" hidden>
+        </div>` : ''}
+        ${hasData && activeNames.has('data') ? `<div class="dr-tab-panel" ${panelAttrs(activeViews.find((view) => view.name === 'data'), activeViews.findIndex((view) => view.name === 'data'))}>
           <div class="dr-data-meta">${metaBits.join('')}<span class="dr-data-sort-hint">点击列名可排序</span></div>
           <div data-dr-table-host></div>
-        </div>
-        <div class="dr-tab-panel" id="${id}-panel-sql" role="tabpanel" aria-labelledby="${id}-tab-sql" data-dr-panel="sql" hidden>
-          ${hasSql ? `<div class="dr-sql-panel">
+        </div>` : ''}
+        ${hasSql && activeNames.has('sql') ? `<div class="dr-tab-panel" ${panelAttrs(activeViews.find((view) => view.name === 'sql'), activeViews.findIndex((view) => view.name === 'sql'))}>
+          <div class="dr-sql-panel">
             <div class="dr-sql-bar">
               <span class="dr-sql-dialect">${escapeHtml(dialect)}</span>
               <span class="dr-sql-label">${escapeHtml(sql.label || (datasetName ? `源端取数 SQL · ${datasetName}` : '源端取数 SQL'))}</span>
               <button type="button" class="dr-copy-btn" data-dr-copy="复制 SQL" aria-label="复制 SQL">复制 SQL</button>
             </div>
             <pre class="dr-code" tabindex="0"><code class="language-sql">${highlightSql(sql.code)}</code></pre>
-          </div>` : '<div class="dr-view-empty">本组件未提供 SQL。</div>'}
-        </div>
+          </div>
+        </div>` : ''}
       </div>
       ${renderNotes(spec.notes)}
     </section>`;
 
     const root = this.querySelector('.dr-sql');
-    const canvas = root.querySelector('[data-dr-chart-canvas]');
-    renderChart(canvas, viz, rows);
-    const tableHost = root.querySelector('[data-dr-table-host]');
-    mountTable(tableHost, {
-      columns,
-      rows,
-      caption: `${title} 数据`,
-      maxHeight: Number(data.maxHeight) || 360,
-    });
-    wireTabs(root, (name) => {
-      if (name === 'viz') requestAnimationFrame(() => refreshCharts());
-    });
-    wireCopy(root);
+    if (activeNames.has('viz')) {
+      const canvas = root.querySelector('[data-dr-chart-canvas]');
+      renderChart(canvas, viz, rows);
+    }
+    if (activeNames.has('data')) {
+      const tableHost = root.querySelector('[data-dr-table-host]');
+      mountTable(tableHost, {
+        columns,
+        rows,
+        caption: `${title} 数据`,
+        maxHeight: Number(data.maxHeight) || 360,
+      });
+    }
+    if (!singleView) {
+      wireTabs(root, (name) => {
+        if (name === 'viz') requestAnimationFrame(() => refreshCharts());
+      });
+    }
+    if (activeNames.has('sql')) wireCopy(root);
     this.__drRoot = root;
   }
 
@@ -356,12 +399,29 @@ class DrTriageElement extends HTMLElement {
   }
 }
 
+/** <dr-testmap> ------------------------------------------------------------ */
+class DrTestmapElement extends HTMLElement {
+  connectedCallback() {
+    if (this.__drMounted) return;
+    this.__drMounted = true;
+    const { spec, error } = readSpec(this);
+    if (error) return componentError(this, error);
+    mountTestmap(this, spec);
+    this.__drRoot = this.querySelector('.dr-testmap') || this;
+  }
+
+  disconnectedCallback() {
+    try { this.__drRoot?.__drTestmap?.destroy?.(); } catch { /* ignore */ }
+  }
+}
+
 if (typeof window !== 'undefined' && typeof customElements !== 'undefined') {
   const definitions = [
     ['dr-sql', DrSqlElement],
     ['dr-chart', DrChartElement],
     ['dr-table', DrTableElement],
     ['dr-triage', DrTriageElement],
+    ['dr-testmap', DrTestmapElement],
     ['dr-metric', DrMetricElement],
     ['dr-kpi', DrKpiElement],
     ['dr-ranking', DrRankingElement],

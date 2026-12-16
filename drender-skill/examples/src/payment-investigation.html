@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>支付转化率为什么在 10:00 骤降？· 数据排查复盘</title>
-<meta name="description" content="用 drender-skill 生成的支付转化率异常排查报告：KPI、SQL 证据卡、缩进推理流排查图与可点击查看的详细证据。">
+<meta name="description" content="用 drender-skill 生成的支付转化率异常排查报告：KPI、可组合图表/数据/SQL 的证据卡、缩进推理流排查图与 XMind 风格的数据测试用例图。">
 <!-- drender:styles -->
 </head>
 <body class="dr-body">
@@ -17,6 +17,7 @@
     { "id": "summary", "label": "概览" },
     { "id": "root-cause", "label": "根因证据" },
     { "id": "investigation", "label": "排查图" },
+    { "id": "test-cases", "label": "测试用例" },
     { "id": "review", "label": "口径与质量" }
   ] }
   </script>
@@ -76,7 +77,7 @@
     <div class="dr-section-head">
       <div>
         <h2 class="dr-section-title">根因与核心证据</h2>
-        <p class="dr-section-desc">先给判断，再给时序证据。证据卡可以在「可视化 / 数据 / SQL」之间切换，直接复核图、明细与取数逻辑。</p>
+        <p class="dr-section-desc">先给判断，再给时序证据。证据卡按需组合：可视化、数据、SQL 可以同时出现，也可以只保留数据与 SQL；只在需要看图时放图表。</p>
       </div>
     </div>
 
@@ -93,6 +94,7 @@
         <div class="dr-callout-actions">
           <a class="dr-evidence-link" href="#ev-conversion">证据 01 · 分时转化率</a>
           <a class="dr-evidence-link" href="#ev-triage">证据 02 · 排查图</a>
+          <a class="dr-evidence-link" href="#ev-testmap">证据 03 · 测试用例图</a>
         </div>
       </div>
     </div>
@@ -440,36 +442,6 @@
         "title": "埋点上报量与基线基本重合",
         "subtitle": "同一时段 10 分钟粒度对照；若上报延迟或丢数，实际量应明显低于基线或出现时间错位。",
         "revision": "聚合快照 · 10 分钟粒度",
-        "visualization": {
-          "type": "line",
-          "x": "minute",
-          "series": [
-            {
-              "field": "report_count",
-              "name": "实际事件上报量",
-              "color": "#2563EB",
-              "lineWidth": 2.2
-            },
-            {
-              "field": "baseline_count",
-              "name": "基线上报量",
-              "color": "#94A3B8",
-              "lineWidth": 1.8,
-              "lineDash": [
-                5,
-                4
-              ]
-            }
-          ],
-          "valueFormat": {
-            "style": "integer"
-          },
-          "yDomain": [
-            16500,
-            18500
-          ],
-          "height": 240
-        },
         "data": {
           "dataset": "dws_event_report_10min",
           "updatedAt": "2026-10-16 11:05",
@@ -681,31 +653,6 @@
         "title": "v4.12 与历史版本同步下跌",
         "subtitle": "比较新版本与历史版本相对各自基线的变化；只有新版本异常才支持「兼容 Bug」假设。",
         "revision": "聚合快照 · 2026-10-16 11:05",
-        "visualization": {
-          "type": "column",
-          "x": "app_version",
-          "series": [
-            {
-              "field": "current_rate",
-              "name": "窗口实际转化率",
-              "color": "#2563EB"
-            },
-            {
-              "field": "baseline_rate",
-              "name": "基线转化率",
-              "color": "#CBD5E1"
-            }
-          ],
-          "valueFormat": {
-            "style": "percent",
-            "decimals": 1
-          },
-          "yDomain": [
-            0,
-            0.9
-          ],
-          "height": 240
-        },
         "data": {
           "dataset": "dws_pay_conversion_by_appver",
           "updatedAt": "2026-10-16 11:05",
@@ -919,31 +866,6 @@
         "title": "Wi-Fi 与 5G 的 504 超时率同步抬升",
         "subtitle": "按接入网络类型拆分窗口内的 504 超时率并与基线比较；若是区域弱网，应只有部分网络明显异常。",
         "revision": "聚合快照 · 2026-10-16 11:05",
-        "visualization": {
-          "type": "bar",
-          "x": "network",
-          "series": [
-            {
-              "field": "timeout_rate",
-              "name": "窗口 504 超时率",
-              "color": "#64748B"
-            },
-            {
-              "field": "baseline_rate",
-              "name": "基线",
-              "color": "#CBD5E1"
-            }
-          ],
-          "valueFormat": {
-            "style": "percent",
-            "decimals": 1
-          },
-          "yDomain": [
-            0,
-            0.25
-          ],
-          "height": 220
-        },
         "data": {
           "dataset": "dws_pay_timeout_by_network",
           "updatedAt": "2026-10-16 11:05",
@@ -1273,31 +1195,6 @@
         "title": "用券与无券订单转化率同步下跌",
         "subtitle": "按是否使用优惠券拆分订单并对照各自基线；若优惠券策略导致下跌，应只在使用券订单中出现。",
         "revision": "聚合快照 · 2026-10-16 11:05",
-        "visualization": {
-          "type": "column",
-          "x": "coupon_group",
-          "series": [
-            {
-              "field": "current_rate",
-              "name": "窗口实际转化率",
-              "color": "#2563EB"
-            },
-            {
-              "field": "baseline_rate",
-              "name": "基线转化率",
-              "color": "#CBD5E1"
-            }
-          ],
-          "valueFormat": {
-            "style": "percent",
-            "decimals": 1
-          },
-          "yDomain": [
-            0,
-            0.9
-          ],
-          "height": 240
-        },
         "data": {
           "dataset": "dws_pay_conversion_by_coupon",
           "updatedAt": "2026-10-16 11:05",
@@ -1469,6 +1366,119 @@
     </dr-triage>
   </section>
 
+  <section class="dr-section" id="test-cases">
+    <div class="dr-section-head">
+      <div>
+        <h2 class="dr-section-title">数据测试用例图：把排查树的每个判断写成可执行断言</h2>
+        <p class="dr-section-desc">沿用上方排查树的同一套分支结构，9 个非根节点一一对应 9 条数据测试用例。XMind 风格的中心主题向左右展开彩色分支：主分支用深色实底，子用例用同色浅底卡片，平滑曲线标明从属关系。每条用例写明编号、优先级与预期结果；结果徽标与用例均为合成演示。</p>
+      </div>
+    </div>
+    <dr-testmap id="ev-testmap">
+    <script type="application/json">
+    {
+      "title": "数据测试用例图 · XMind 思维导图",
+      "subtitle": "与排查树同构：9 个非根节点对应 9 条数据测试；P0–P2 表示优先级，结果用于执行后回填。",
+      "revision": "9 条用例 · 合成演示",
+      "root": {
+        "id": "root",
+        "eyebrow": "数据测试用例",
+        "label": "支付转化率骤降\n28.4%",
+        "meta": "9 条用例 · 4 层排查",
+        "children": [
+          {
+            "id": "tracking",
+            "label": "上游埋点 / 日志延迟",
+            "side": "left",
+            "color": "teal",
+            "code": "TC-01",
+            "priority": "P1",
+            "result": "pass",
+            "expected": "Kafka 无积压；埋点上报量与订单库表偏差 < 0.2%"
+          },
+          {
+            "id": "dimension",
+            "label": "客户端或流量渠道异常",
+            "side": "right",
+            "color": "blue",
+            "code": "TC-02",
+            "priority": "P0",
+            "result": "pass",
+            "expected": "仅 iOS 跌幅达 46.2%，Android / H5 接近基线",
+            "children": [
+              {
+                "id": "ios-version",
+                "label": "iOS v4.12 版本 Bug",
+                "code": "TC-03",
+                "priority": "P1",
+                "result": "pass",
+                "expected": "v4.12 跌 45.8%，历史版本跌 46.5%，差 < 1pp"
+              },
+              {
+                "id": "gateway",
+                "label": "支付网关接口超时",
+                "code": "TC-04",
+                "priority": "P0",
+                "result": "pass",
+                "expected": "504 超时占比升至 19.0%，其他错误码平稳",
+                "children": [
+                  {
+                    "id": "network",
+                    "label": "区域或运营商弱网波动",
+                    "code": "TC-05",
+                    "priority": "P2",
+                    "result": "pass",
+                    "expected": "Wi-Fi 18.7% vs 5G 19.3%，差 < 1pp"
+                  },
+                  {
+                    "id": "acquirer",
+                    "label": "特定收单通道响应超时",
+                    "code": "TC-06",
+                    "priority": "P0",
+                    "result": "pass",
+                    "expected": "仅 ApplePay 超时率 64.2%，其余通道 < 2.5%",
+                    "children": [
+                      {
+                        "id": "certificate",
+                        "label": "ApplePay 回调 TLS 证书过期",
+                        "code": "TC-07",
+                        "priority": "P0",
+                        "result": "pass",
+                        "expected": "09:58 后断连率陡升至 64.2%，解释度 ≥ 95%"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "risk",
+            "label": "风控或优惠券策略异常",
+            "side": "left",
+            "color": "amber",
+            "code": "TC-08",
+            "priority": "P1",
+            "result": "pass",
+            "expected": "误杀仅占总单量 0.8%，用券 / 无券同步下跌",
+            "children": [
+              {
+                "id": "risk-false-positive",
+                "label": "风控误杀量核算",
+                "code": "TC-09",
+                "priority": "P2",
+                "result": "pass",
+                "expected": "规则回溯实际误杀 312 单，占 0.8%，无法解释 28.4% 跌幅"
+              }
+            ]
+          }
+        ]
+      },
+      "caption": "读图：同一分支共用一种曲线色，节点按排查顺序从中心向外展开；P0–P2 是优先级，结果徽标为合成演示状态，真实排查时逐条执行回填。"
+    }
+    </script>
+    </dr-testmap>
+  </section>
+
   <section class="dr-section" id="review">
     <div class="dr-section-head">
       <div>
@@ -1518,10 +1528,10 @@
       <li class="dr-check">
         <span class="dr-badge dr-badge-green"><span class="dr-badge-dot"></span>通过</span>
         <div class="dr-check-body">
-          <div class="dr-check-title">可视化、数据、SQL 同源</div>
-          <div class="dr-check-detail">证据卡三个页签读取同一份数据快照，图表与表格共用同一套数值和格式。</div>
+          <div class="dr-check-title">证据卡按需组合、数据同源</div>
+          <div class="dr-check-detail">同一张卡里的图表、数据与 SQL 共用一份数据快照；不需要看图时只展示数据与 SQL，不显示空的可视化页签。</div>
         </div>
-        <span class="dr-check-metric">3 视图一致</span>
+        <span class="dr-check-metric">按需展示</span>
       </li>
       <li class="dr-check">
         <span class="dr-badge dr-badge-amber"><span class="dr-badge-dot"></span>待复核</span>
@@ -1544,8 +1554,8 @@
   </section>
 
   <footer class="dr-footer-rule">
-    <p><strong>数据说明</strong> 本页是 drender-skill 的合成演示报告，用于展示数据证据卡、缩进推理流排查图与可点击切换的节点详细证据；不构成真实业务结论或投资建议。</p>
-    <p>离线单文件 · 图表由 AntV G2 渲染，排查图由内置 DOM / SVG 运行时绘制 · 所有样式、运行时与数据均已内嵌。</p>
+    <p><strong>数据说明</strong> 本页是 drender-skill 的合成演示报告，用于展示可组合证据卡、缩进推理流排查图、XMind 风格数据测试用例图与可点击切换的节点详细证据；不构成真实业务结论或投资建议。</p>
+    <p>离线单文件 · 图表由 AntV G2 渲染，排查图与测试用例图由内置 DOM / SVG 运行时绘制 · 所有样式、运行时与数据均已内嵌。</p>
   </footer>
 
 </main>

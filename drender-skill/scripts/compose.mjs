@@ -59,7 +59,17 @@ function chartEngines(markup) {
     if (json) {
       try {
         const spec = JSON.parse(json[1]);
-        const viz = match[1].toLowerCase() === 'sql' ? spec.visualization : (spec.visualization || spec.chart);
+        const isSql = match[1].toLowerCase() === 'dr-sql';
+        let useViz = true;
+        if (isSql) {
+          const views = Array.isArray(spec.views)
+            ? spec.views.map((view) => String(view).toLowerCase())
+            : null;
+          useViz = Boolean(spec.visualization && typeof spec.visualization === 'object')
+            && (!views || views.includes('visualization') || views.includes('viz'));
+        }
+        if (!useViz) continue;
+        const viz = isSql ? spec.visualization : (spec.visualization || spec.chart);
         if (viz && typeof viz.type === 'string') type = viz.type.toLowerCase();
       } catch { /* check.mjs reports invalid JSON; keep the default engine for composing */ }
     }
@@ -88,7 +98,7 @@ async function main() {
   const engines = usesSqlEl ? chartEngines(markupOnly) : { g2: false, echarts: false };
   const usesG2 = engines.g2;
   const usesECharts = engines.echarts;
-  const coreTags = ['sql', 'chart', 'table', 'triage', 'metric', 'kpi', 'ranking', 'pivot', 'findings', 'provenance', 'quality', 'code', 'mermaid', 'infographic', 't8', 'excalidraw', 'toc'];
+  const coreTags = ['sql', 'chart', 'table', 'triage', 'testmap', 'metric', 'kpi', 'ranking', 'pivot', 'findings', 'provenance', 'quality', 'code', 'mermaid', 'infographic', 't8', 'excalidraw', 'toc'];
   const usesRuntime = new RegExp(`<dr-(?:${coreTags.join('|')})[\\s>]`, 'i').test(markupOnly);
   const missingMarkers = [];
   let inlined = { css: false, runtime: false };

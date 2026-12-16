@@ -1,6 +1,6 @@
 # drender-skill 依赖清单
 
-先看这张表，再开始写报告或改 skill。结论：**用这个 skill 只需要 Node.js（跑合成/检查）和一个现代浏览器（预览/验收）；没有 npm 包需要安装，没有数据库、API Key、网络或外部 CDN 依赖。** 用到的第三方运行时（AntV G2、Apache ECharts、Mermaid、AntV Infographic、AntV T8）都已作为官方压缩包内置在 `assets/vendor/`，由 compose 按页面实际用到的组件按需内联。`<dr-triage>` 排查图与节点详情由核心 `drender.js` 的 DOM / SVG 代码绘制，不需要额外运行时。
+先看这张表，再开始写报告或改 skill。结论：**用这个 skill 只需要 Node.js（跑合成/检查）和一个现代浏览器（预览/验收）；没有 npm 包需要安装，没有数据库、API Key、网络或外部 CDN 依赖。** 用到的第三方运行时（AntV G2、Apache ECharts、Mermaid、AntV Infographic、AntV T8）都已作为官方压缩包内置在 `assets/vendor/`，由 compose 按页面实际用到的组件按需内联。`<dr-triage>` 排查图、节点详情与 `<dr-testmap>` XMind 风格数据测试用例图由核心 `drender.js` 的 DOM / SVG 代码绘制，不需要额外运行时。
 
 ## 1. 使用 skill 时
 
@@ -17,10 +17,10 @@
 
 | 内置依赖 | 版本 / 许可 | 大小 | 何时被内联进 HTML |
 | --- | --- | --- | --- |
-| `assets/drender.css` | 本仓库主题 | 约 78 KB | 使用 `<!-- drender:styles -->` 时总是内联。纯 CSS，系统字体栈，无远程字体。单页数据应用视觉：最大 1480px 宽画布、紧凑应用标题卡、去编号模块标题、高密度卡片与左右并排工作台；`<dr-toc>` 为毛玻璃粘性顶部标签导航（含移动端横向滚动样式），打印隐藏。 |
-| `assets/drender.js` | 本仓库 `src/runtime/` 构建 | 约 128 KB | 页面出现任一 `dr-*` 数据/图示/导航组件时内联；纯 HTML/CSS 页面不注入任何脚本。核心 UI：自定义元素注册、页签、排序/导出表格、SQL 高亮与复制、图表水合、指标注册表与 token、图示渲染、排查图（DOM 等宽等高卡片 + 逐级缩进 + SVG 圆角树状连接线 + 详情模板克隆）、顶部粘性标签导航（品牌/徽标/短标签 + 按帧节流的滚动监听自动高亮 + 移动端将当前标签滚入视野）。 |
-| `assets/vendor/g2.min.js` | **AntV G2 5.4.8**，MIT | 约 1.03 MB | `<dr-sql>` 或 `<dr-chart>` 的 `visualization.type` 为基础 G2 类型（`line` `area` `column` `bar` `pie` `donut` `scatter`，默认 `line`）时。 |
-| `assets/vendor/echarts.min.js` | **Apache ECharts 6.1.0**，Apache-2.0 | 约 1.07 MB | 同一配置的类型为扩展图表时：`funnel` `combo` `waterfall` `candlestick`/`kline` `boxplot` `heatmap` `sankey` `treemap` `radar` `gauge` `map`。 |
+| `assets/drender.css` | 本仓库主题 | 约 91 KB | 使用 `<!-- drender:styles -->` 时总是内联。纯 CSS，系统字体栈，无远程字体。单页数据应用视觉：最大 1480px 宽画布、紧凑应用标题卡、去编号模块标题、高密度卡片与左右并排工作台；`<dr-toc>` 为毛玻璃粘性顶部标签导航（含移动端横向滚动样式），打印隐藏；`<dr-testmap>` 的 XMind 风格分支色、节点卡片、画布点阵与窄容器平移样式。 |
+| `assets/drender.js` | 本仓库 `src/runtime/` 构建 | 约 150 KB | 页面出现任一 `dr-*` 数据/图示/导航组件时内联；纯 HTML/CSS 页面不注入任何脚本。核心 UI：自定义元素注册、按需组合的证据卡视图（两页签以上才生成页签条）、排序/导出表格、SQL 高亮与复制、图表水合、指标注册表与 token、图示渲染、排查图（DOM 等宽等高卡片 + 逐级缩进 + SVG 圆角树状连接线 + 详情模板克隆）、数据测试用例图（中心主题 + 左右彩色分支 + 节点与预期断言 + SVG 贝塞尔曲线 + 窄屏对准中心主题 + 读屏文字大纲）、顶部粘性标签导航（品牌/徽标/短标签 + 按帧节流的滚动监听自动高亮 + 移动端将当前标签滚入视野）。 |
+| `assets/vendor/g2.min.js` | **AntV G2 5.4.8**，MIT | 约 1.03 MB | `<dr-sql>` 实际启用了可视化视图（未用 `views` 排除）且 `visualization.type` 为基础 G2 类型（`line` `area` `column` `bar` `pie` `donut` `scatter`，默认 `line`）时；或 `<dr-chart>` 使用这些类型时。只有数据+SQL 的 `<dr-sql>` 不触发。 |
+| `assets/vendor/echarts.min.js` | **Apache ECharts 6.1.0**，Apache-2.0 | 约 1.07 MB | `<dr-sql>`（实际启用可视化）或 `<dr-chart>` 的图表类型为扩展图表时：`funnel` `combo` `waterfall` `candlestick`/`kline` `boxplot` `heatmap` `sankey` `treemap` `radar` `gauge` `map`。 |
 | `assets/vendor/mermaid.min.js` | **Mermaid 12.2.0**，MIT | 约 5.24 MB | 页面出现 `<dr-mermaid>` 时。 |
 | `assets/vendor/infographic.min.js` | **AntV Infographic 0.2.20**，MIT | 约 0.84 MB | 页面出现 `<dr-infographic>` 时。 |
 | `assets/vendor/t8.min.js` | **AntV T8 0.3.1**，MIT | 约 57 KB | 页面出现 `<dr-t8>` 时。 |
@@ -38,15 +38,17 @@
 | 组件 | 外部安装 | 随产物内联的运行时 |
 | --- | --- | --- |
 | 报告外壳、静态 KPI、`.dr-findings` 列表、`.dr-callout`、`.dr-defs`、`.dr-checks`、`.dr-alert-*`、`.dr-details`、`.dr-dashboard`、`.dr-cols-*`（纯 HTML/CSS 类） | 无 | 无 JavaScript；只内联 CSS |
-| `<dr-sql>`、`<dr-chart>`（基础 G2 类型） | 无 | 核心 `drender.js` + AntV G2 |
-| `<dr-sql>`、`<dr-chart>`（扩展 ECharts 类型） | 无 | 核心 `drender.js` + Apache ECharts |
+| `<dr-sql>`（只提供数据与 SQL，或用 `views` 排除可视化） | 无 | 仅核心 `drender.js`；不渲染图表，不加载 G2 / ECharts |
+| `<dr-sql>`、`<dr-chart>`（启用基础 G2 可视化） | 无 | 核心 `drender.js` + AntV G2 |
+| `<dr-sql>`、`<dr-chart>`（启用扩展 ECharts 可视化） | 无 | 核心 `drender.js` + Apache ECharts |
 | `<dr-triage>` | 无 | 仅核心 `drender.js`（DOM/SVG 主流程 + 克隆 `<template>` 详情，内部若嵌 `<dr-sql>` 等再按上面规则引入对应运行时） |
+| `<dr-testmap>` | 无 | 仅核心 `drender.js`（DOM 思维导图布局 + SVG 贝塞尔曲线，不需要图表或图示 vendor） |
 | `<dr-table>` `<dr-metric>` `<dr-kpi>` `<dr-ranking>` `<dr-pivot>` `<dr-findings>` `<dr-provenance>` `<dr-quality>` `<dr-code>` `<dr-toc>` `<dr-excalidraw>` | 无 | 仅核心 `drender.js` |
 | `<dr-mermaid>` | 无 | 核心 `drender.js` + Mermaid |
 | `<dr-infographic>` | 无 | 核心 `drender.js` + AntV Infographic |
 | `<dr-t8>` | 无 | 核心 `drender.js` + AntV T8 |
 
-`compose.mjs` 只检测真实标签/真实图表配置类型，不会因为文档注释里出现组件示例就引入对应运行时；`<template>` 里的 `<dr-sql>`/`<dr-chart>` 也会被检测并按其图表类型内联运行时。纯 HTML/CSS 页面不注入脚本，单组件按需内联。全量图鉴因为同时展示所有运行时约 8.7 MB；主排查报告只用 G2 + 核心 UI，约 1.3 MB。
+`compose.mjs` 只检测真实标签/真实图表配置类型，不会因为文档注释里出现组件示例就引入对应运行时；`<template>` 里的 `<dr-sql>`/`<dr-chart>` 也会被检测并按其图表类型内联运行时。`<dr-sql>` 省略 `visualization` 或用 `views` 隐藏可视化时不会触发图表引擎。纯 HTML/CSS 页面不注入脚本，单组件按需内联。全量图鉴因为同时展示所有运行时约 8.6 MB；主排查报告只用 G2 + 核心 UI，约 1.3 MB。
 
 ## 3. 仅维护/二次开发 skill 时需要
 

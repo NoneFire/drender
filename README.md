@@ -8,8 +8,8 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| [支付转化率骤降排查报告](drender-skill/examples/payment-investigation.html) | 单页数据排查工作台：顶部粘性标签导航、紧凑应用标题卡、4 张 KPI、左结论右证据的根因区、`<dr-sql>` 分时证据卡、左右并排的缩进推理流 `<dr-triage>` 排查图（10 个节点各自点开查看 SQL、数据、图表与结论）、左右并排的口径与质量检查。**合成演示数据**。 |
-| [全组件图鉴](drender-skill/examples/component-gallery.html) | 网页应用式全量组件图鉴（11 个章节）：顶部粘性标签导航与紧凑标题卡；静态组件、SQL 证据卡（含无备注变体）、排查图与 10 个自定义节点详情模板、11 种 ECharts 扩展图表（宽屏三列栅格）、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏、12 列仪表盘。 |
+| [支付转化率骤降排查报告](drender-skill/examples/payment-investigation.html) | 单页数据排查工作台：顶部粘性标签导航、紧凑应用标题卡、4 张 KPI、左结论右证据的根因区、`<dr-sql>` 分时证据卡、左右并排的缩进推理流 `<dr-triage>` 排查图（10 个节点各自点开查看按需组合的视图与结论；其中 4 张卡只有数据+SQL）、与排查树同构的 XMind 风格 `<dr-testmap>` 数据测试用例图（9 条用例）、左右并排的口径与质量检查。**合成演示数据**。 |
+| [全组件图鉴](drender-skill/examples/component-gallery.html) | 网页应用式全量组件图鉴（12 个章节）：顶部粘性标签导航与紧凑标题卡；静态组件、证据卡（三页签、无备注、仅数据+SQL 等变体）、排查图与 10 个自定义节点详情模板、XMind 风格数据测试用例图、11 种 ECharts 扩展图表（宽屏三列栅格）、JSON 指标/发现/排行/交叉表/口径/质量、代码块、Mermaid、Infographic、T8、Excalidraw、提示条、折叠、分栏、12 列仪表盘。 |
 
 两个 HTML 都可以双击打开，断网也能用。可编辑源文件在 [`drender-skill/examples/src/`](drender-skill/examples/src/)，预览图在 [`drender-skill/examples/assets/`](drender-skill/examples/assets/)。
 
@@ -46,8 +46,9 @@ node drender-skill/scripts/check.mjs my-report.html
 | 类别 | 组件 | 说明 |
 | --- | --- | --- |
 | 报告外壳与静态展示 | `.dr-page` `.dr-hero` `.dr-section` `.dr-grid-*` `.dr-grid-auto` `.dr-workbench` `.dr-review-grid` `.dr-kpi-grid` `.dr-kpi` `.dr-findings` `.dr-callout` `.dr-defs` `.dr-checks` `.dr-badge` | 单页应用式宽画布（最大 1480px）、紧凑应用标题卡、去编号模块标题、高密度卡片与响应式栅格；`.dr-workbench` 左右并排结论与证据，`.dr-review-grid` 并排口径与质检，`.dr-grid-auto` 自适应 3/2/1 列图表；打印适配 |
-| SQL 证据卡 | `<dr-sql>` | **可视化 / 数据 / SQL** 超紧凑三页签（约 21px 高、贴近文字）+ 可选读数要点列表（不显示「备注」标题）；G2 基础图表 / ECharts 扩展图表；同源可排序明细；高亮可复制 SQL |
+| 证据卡 | `<dr-sql>` | **可视化 / 数据 / SQL 按需组合**：可三者都有，也可省略图表只保留「数据 / SQL」，或用 `views` 指定子集；单视图不显示页签条；多页签约 21px 高、贴近文字；可选读数要点列表（不显示「备注」标题）；G2 / ECharts 仅在启用可视化时按需内联；同源可排序明细；高亮可复制 SQL |
 | 数据排查图 | `<dr-triage>` | **缩进推理流**（内置 DOM + SVG 树状连线）：每个非根节点的标题、过程、结论分三行，同一布局内所有卡片等宽等高；宽容器（≥1040px）主流程在左、详情在右左右并排，窄容器上下展示；圆角树状连接线按状态着色，卡片内部无装饰竖条；点击节点只选中并加载该节点自己的 `<template>` 详情（可内嵌 SQL 证据卡、图表、数据表、任意 HTML）与结论 |
+| 数据测试用例图 | `<dr-testmap>` | **XMind 风格思维导图**（内置 DOM + SVG 曲线，无额外运行时）：深色中心主题、左右彩色主分支、同色浅底子用例卡片、平滑贝塞尔连线；按排查树结构组织，每个非根节点是一条用例，显示编号、P0–P3 优先级、预期断言与可选结果；宽屏完整展开，窄容器卡片内平移并自动对准中心主题；带读屏文字大纲 |
 | 指标与 JSON 数据组件 | `data-dr-metrics` `<dr-metric>` `<dr-kpi>` `<dr-findings>` `<dr-ranking>` `<dr-pivot>` `<dr-provenance>` `<dr-quality>` | 指标一次声明多处复用；KPI 卡、发现卡、排行、交叉表、口径、质量检查 |
 | 图表与独立数据表 | `<dr-chart>` `<dr-table>` | G2 基础图表 + ECharts 11 种扩展图表；原生可排序、导出 CSV、复制表格 |
 | 说明与图示 | `<dr-code>` `<dr-mermaid>` `<dr-infographic>` `<dr-t8>` `<dr-excalidraw>` | 折叠代码块、Mermaid 流程图、Infographic 信息图、T8 叙述文本、Excalidraw 轻量只读 SVG |
